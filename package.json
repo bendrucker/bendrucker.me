@@ -104,11 +104,14 @@
   },
   "overrides": {
     "zod": "$zod",
-    "qs": "6.15.0",
-    "lodash": "4.17.23",
-    "tmp": "0.2.5",
+    "qs": "6.17.1",
+    "lodash": "4.18.1",
+    "tmp": "0.2.7",
     "@cloudflare/vite-plugin": {
       "vite": "^8.0.13"
-    }
+    },
+    "minimatch@10": "11.0.10",
+    "postcss-selector-parser@6": "6.1.6",
+    "postcss-selector-parser@7": "7.2.1"
   }
 }
