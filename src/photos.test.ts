@@ -1,12 +1,17 @@
-import { describe, expect, it } from "vitest";
-import type { PhotoBucket, PhotoObject, Square } from "./photos";
+import { describe, expect, it, vi } from "vitest";
 import {
+  type PhotoBucket,
+  type PhotoObject,
+  type Square,
   contentRange,
   isVideoKey,
   routablePhotoRequest,
   servePhoto,
   serveThumbnail,
 } from "./photos";
+
+// For the tests that assert on the response rather than on what was cached.
+const ignoreCache = vi.fn<(etag: string) => void>();
 
 describe("isVideoKey", () => {
   it.each(["a.mp4", "a.MP4", "a.mov", "a.m4v"])("matches %s", (key) => {
@@ -55,7 +60,7 @@ const PHOTO = "raw/strava/activities/1/photos/a.jpg";
 const VIDEO = "raw/strava/activities/1/photos/a.mp4";
 const OPAQUE = "raw/strava/activities/1/photos/a.bin";
 
-function stream(text: string): ReadableStream {
+function stream(text: string): ReadableStream<Uint8Array> {
   return new Blob([text]).stream();
 }
 
@@ -98,7 +103,9 @@ describe("servePhoto", () => {
       bucket(object({ httpMetadata: { contentType: "image/jpeg" } })),
       PHOTO,
       new Request("https://example.com/"),
-      (etag) => etags.push(etag),
+      (etag) => {
+        etags.push(etag);
+      },
     );
 
     expect(response.status).toBe(200);
@@ -115,7 +122,7 @@ describe("servePhoto", () => {
       bucket(object({ range: { offset: 0, length: 4096 } })),
       PHOTO,
       new Request("https://example.com/"),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(200);
@@ -128,7 +135,9 @@ describe("servePhoto", () => {
       store,
       VIDEO,
       ranged("bytes=0-1023"),
-      (etag) => etags.push(etag),
+      (etag) => {
+        etags.push(etag);
+      },
     );
 
     expect(response.status).toBe(206);
@@ -143,7 +152,7 @@ describe("servePhoto", () => {
       bucket(object(), new Error("range not satisfiable")),
       VIDEO,
       ranged("bytes=99999-999999"),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(416);
@@ -159,7 +168,7 @@ describe("servePhoto", () => {
         bucket(object(), failure),
         PHOTO,
         new Request("https://example.com/"),
-        () => {},
+        ignoreCache,
       ),
     ).rejects.toThrow(failure);
   });
@@ -169,7 +178,7 @@ describe("servePhoto", () => {
       bucket(object()),
       VIDEO,
       new Request("https://example.com/"),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.headers.get("content-type")).toBe("video/mp4");
@@ -180,7 +189,7 @@ describe("servePhoto", () => {
       bucket(null),
       PHOTO,
       new Request("https://example.com/"),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(404);
@@ -204,7 +213,9 @@ describe("serveThumbnail", () => {
       bucket(object()),
       PHOTO,
       cuts(jpeg(), null),
-      (etag) => etags.push(etag),
+      (etag) => {
+        etags.push(etag);
+      },
     );
 
     expect(response.status).toBe(200);
@@ -218,7 +229,7 @@ describe("serveThumbnail", () => {
       bucket(object()),
       VIDEO,
       cuts(null, jpeg()),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(200);
@@ -232,7 +243,9 @@ describe("serveThumbnail", () => {
       bucket(object()),
       VIDEO,
       cuts(jpeg(), null),
-      (etag) => etags.push(etag),
+      (etag) => {
+        etags.push(etag);
+      },
     );
 
     expect(response.status).toBe(404);
@@ -245,7 +258,7 @@ describe("serveThumbnail", () => {
       bucket(object()),
       PHOTO,
       cuts(null, null),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(302);
@@ -258,7 +271,7 @@ describe("serveThumbnail", () => {
       bucket(object()),
       OPAQUE,
       cuts(null, null),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(404);
@@ -269,7 +282,7 @@ describe("serveThumbnail", () => {
       bucket(null),
       PHOTO,
       cuts(jpeg(), null),
-      () => {},
+      ignoreCache,
     );
 
     expect(response.status).toBe(404);

@@ -1,3 +1,5 @@
+// Kysely splits a dialect into a driver, a connection, and the dialect itself.
+/* oxlint-disable max-classes-per-file */
 import {
   SqliteAdapter,
   SqliteIntrospector,
@@ -17,7 +19,7 @@ interface D1DialectConfig {
 }
 
 class D1Connection implements DatabaseConnection {
-  #database: D1Database;
+  readonly #database: D1Database;
 
   constructor(database: D1Database) {
     this.#database = database;
@@ -29,19 +31,12 @@ class D1Connection implements DatabaseConnection {
       .bind(...compiledQuery.parameters)
       .all();
 
-    if (results.error) {
-      throw new Error(results.error);
-    }
-
     return {
-      insertId:
-        results.meta.last_row_id == null
-          ? undefined
-          : BigInt(results.meta.last_row_id),
+      insertId: BigInt(results.meta.last_row_id),
       // Kysely declares the row type at the call site, so a dialect has no
       // schema of its own to check these against.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      rows: (results.results as R[]) || [],
+      rows: results.results as R[],
       numAffectedRows:
         results.meta.changes > 0 ? BigInt(results.meta.changes) : undefined,
     };
@@ -56,13 +51,15 @@ class D1Connection implements DatabaseConnection {
 }
 
 class D1Driver implements Driver {
-  #database: D1Database;
+  readonly #database: D1Database;
 
   constructor(database: D1Database) {
     this.#database = database;
   }
 
-  async init(): Promise<void> {}
+  async init(): Promise<void> {
+    // The binding is ready as soon as the Worker has it.
+  }
 
   async acquireConnection(): Promise<DatabaseConnection> {
     return new D1Connection(this.#database);
@@ -80,19 +77,23 @@ class D1Driver implements Driver {
     throw new Error("D1 does not support transactions");
   }
 
-  async releaseConnection(): Promise<void> {}
+  async releaseConnection(): Promise<void> {
+    // Every connection wraps the one binding, so there is nothing to return.
+  }
 
-  async destroy(): Promise<void> {}
+  async destroy(): Promise<void> {
+    // The runtime owns the binding's lifetime.
+  }
 }
 
 export class D1Dialect implements Dialect {
-  #config: D1DialectConfig;
+  readonly #config: D1DialectConfig;
 
   constructor(config: D1DialectConfig) {
     this.#config = config;
   }
 
-  createAdapter() {
+  createAdapter(): SqliteAdapter {
     return new SqliteAdapter();
   }
 

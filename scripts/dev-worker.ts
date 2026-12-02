@@ -53,14 +53,20 @@ type State = z.infer<typeof state>;
 async function main(): Promise<void> {
   const [command = "start"] = process.argv.slice(2);
   switch (command) {
-    case "status":
-      return status();
-    case "logs":
-      return logs();
+    case "status": {
+      status();
+      return;
+    }
+    case "logs": {
+      logs();
+      return;
+    }
     case "start":
       return start();
-    case "stop":
-      return stop();
+    case "stop": {
+      stop();
+      return;
+    }
     default:
       throw new Error(
         `Unknown command "${command}". Expected start, status, logs, or stop.`,

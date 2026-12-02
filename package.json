@@ -11,6 +11,7 @@
     "dev:json": "ASTRO_LOG_JSON=1 astro dev",
     "build": "npm run build:packages && npm run types:generate && astro check && CLOUDFLARE_VITE_FORCE_LOCAL=true astro build",
     "build:packages": "npm run build --workspace=packages/logger -- --force && npm run build --workspace=packages/github -- --force",
+    "prelint:types": "npm run build:packages && astro sync",
     "preview": "node --import tsx scripts/preview.ts",
     "sync": "astro sync",
     "story:dev": "histoire dev",
@@ -63,6 +64,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.10",
     "@astrojs/compiler-rs": "^0.5.2",
+    "@bendrucker/oxlint-config": "0.1.2",
     "@histoire/plugin-vue": "^1.0.0-beta.1",
     "@iconify-json/lucide": "^1.2.146",
     "@iconify-json/ph": "^1.2.2",

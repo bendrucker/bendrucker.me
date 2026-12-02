@@ -84,7 +84,12 @@ async function main(): Promise<void> {
 }
 
 /** Climbs from the region each seeded loop is drawn around. */
-const REGIONS: { center: Coordinate; names: (string | null)[] }[] = [
+interface Region {
+  center: Coordinate;
+  names: (string | null)[];
+}
+
+const REGIONS: [Region, ...Region[]] = [
   { center: MARIN, names: ["Mount Tamalpais", "Mount Vision", null] },
   {
     center: NAPA,
@@ -95,12 +100,15 @@ const REGIONS: { center: Coordinate; names: (string | null)[] }[] = [
 
 const standInNames: ClimbNamer = async (summits) =>
   summits.map((summit) => {
-    const region = REGIONS.reduce((best, candidate) =>
-      haversineMiles(candidate.center, summit) <
-      haversineMiles(best.center, summit)
-        ? candidate
-        : best,
-    );
+    let [region] = REGIONS;
+    for (const candidate of REGIONS) {
+      if (
+        haversineMiles(candidate.center, summit) <
+        haversineMiles(region.center, summit)
+      ) {
+        region = candidate;
+      }
+    }
     const hash = Math.abs(
       Math.round(summit[0] * 1e5) + Math.round(summit[1] * 1e5),
     );
@@ -250,7 +258,7 @@ async function writePhotos(
 async function placeholder(key: string): Promise<Uint8Array> {
   let hash = 0;
   for (const character of key) {
-    hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+    hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
   }
   const hue = hash % 360;
   const ridge = 0.45 + ((hash >> 9) % 100) / 500;
@@ -284,17 +292,18 @@ function hsl(hue: number, saturation: number, lightness: number): string {
   const second = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
   const base = l - chroma / 2;
   const sextant = Math.floor(h / 60) % 6;
-  const [r, g, b] = [
+  const sextants: [number, number, number][] = [
     [chroma, second, 0],
     [second, chroma, 0],
     [0, chroma, second],
     [0, second, chroma],
     [second, 0, chroma],
     [chroma, 0, second],
-  ][sextant]!;
+  ];
+  const [r, g, b] = sextants[sextant] ?? [0, 0, 0];
   return `#${[r, g, b]
     .map((channel) =>
-      Math.round((channel! + base) * 255)
+      Math.round((channel + base) * 255)
         .toString(16)
         .padStart(2, "0"),
     )

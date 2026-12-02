@@ -15,15 +15,17 @@ interface Totals {
   rideCount: number;
 }
 
-const season = months.reduce<Totals>(
-  (running, month) => ({
-    year: 2026,
-    distanceMi: running.distanceMi + month.distanceMi,
-    elevationFt: running.elevationFt + month.elevationFt,
-    rideCount: running.rideCount + month.rideCount,
-  }),
-  { year: 2026, distanceMi: 0, elevationFt: 0, rideCount: 0 },
-);
+const season: Totals = {
+  year: 2026,
+  distanceMi: 0,
+  elevationFt: 0,
+  rideCount: 0,
+};
+for (const month of months) {
+  season.distanceMi += month.distanceMi;
+  season.elevationFt += month.elevationFt;
+  season.rideCount += month.rideCount;
+}
 
 const totals: Record<string, Totals> = {
   season,

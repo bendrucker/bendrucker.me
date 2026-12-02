@@ -1,12 +1,7 @@
-import {
-  DEGREES_TO_RADIANS,
-  decodePolyline,
-  MAX_ROUTE_POINTS,
-  thin,
-} from "@/activity/track";
+import { DEGREES_TO_RADIANS, MAX_ROUTE_POINTS, thin } from "@/activity/track";
 import type { Coordinate } from "@/activity/types";
 
-export { decodePolyline };
+export { decodePolyline } from "@/activity/track";
 
 export const TILE_SIZE = 256;
 

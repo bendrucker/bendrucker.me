@@ -8,7 +8,7 @@ export const posts: Representation = {
 
   async render({ params }) {
     const slug = params.slug?.replace(/\/$/, "");
-    if (!slug) return null;
+    if (slug === undefined || slug === "") return null;
 
     const entries = await getCollection("blog", postFilter);
     const entry = entries.find((post) => post.id === slug);

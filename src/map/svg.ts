@@ -72,12 +72,12 @@ async function placeTiles(
   key?: string,
 ): Promise<PlacedTile[]> {
   const { tiles } = fitRoute(coordinates, width, height);
-  const placements = tiles.map((tile) => placeTile(tile));
+  const placements = tiles.map((box) => ({ box, placement: placeTile(box) }));
 
   // Overzoomed tiles share a source tile with their siblings, so the fetch is
   // keyed by the source tile.
   const sources = new Map<string, Promise<DecodedTile | null>>();
-  for (const placement of placements) {
+  for (const { placement } of placements) {
     if (!sources.has(placement.key)) {
       sources.set(placement.key, fetchTile(placement, key));
     }
@@ -88,9 +88,9 @@ async function placeTiles(
     ),
   );
 
-  return placements.map((placement, index) => ({
+  return placements.map(({ box, placement }, index) => ({
     clipId: `t${index}`,
-    box: tiles[index]!,
+    box,
     placement,
     source: decoded.get(placement.key) ?? null,
   }));
@@ -197,7 +197,7 @@ function pathData(
   return data;
 }
 
-function reaches(points: Array<[number, number]>, visible: Bounds): boolean {
+function reaches(points: [number, number][], visible: Bounds): boolean {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;

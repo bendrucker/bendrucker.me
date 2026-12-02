@@ -82,16 +82,25 @@ function main(): void {
       run("npm", ["run", "build"]);
       run("cp", [".assetsignore", "dist/"]);
       patchBuiltConfig(target);
-      return run(WRANGLER, ["preview", "--name", target]);
+      run(WRANGLER, ["preview", "--name", target]);
+      return;
     }
-    case "prepare":
-      return prepare(name());
-    case "config":
-      return patchBuiltConfig(name());
-    case "delete":
-      return remove(name());
-    case "sweep":
-      return sweep(values["dry-run"]);
+    case "prepare": {
+      prepare(name());
+      return;
+    }
+    case "config": {
+      patchBuiltConfig(name());
+      return;
+    }
+    case "delete": {
+      remove(name());
+      return;
+    }
+    case "sweep": {
+      sweep(values["dry-run"]);
+      return;
+    }
     default:
       throw new Error(
         `Unknown command "${command}". Expected deploy, prepare, config, delete, or sweep.`,
@@ -107,6 +116,8 @@ function prepare(name: string): void {
   }
   writeConfig(
     MIGRATE_CONFIG,
+    // tsgolint resolves this export to an error type where tsc types it.
+    // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-member-access
     experimental_readRawConfig({ config: CONFIG }).rawConfig,
     db,
   );
@@ -336,8 +347,8 @@ function branchName(): string {
 function slug(branch: string): string {
   return branch
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-|-$/g, "");
 }
 
 function run(command: string, args: string[]): void {

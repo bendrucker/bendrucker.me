@@ -255,6 +255,22 @@ const MERGED_PR_SEARCH_QUERY = gql`
 const SEARCH_PAGE_SIZE = 100;
 const SEARCH_MAX_RESULTS = 1000;
 
+function totalActivity(repos: RepoActivity[]): {
+  prs: number;
+  reviews: number;
+  issues: number;
+  merges: number;
+} {
+  const totals = { prs: 0, reviews: 0, issues: 0, merges: 0 };
+  for (const { activitySummary } of repos) {
+    totals.prs += activitySummary.prCount;
+    totals.reviews += activitySummary.reviewCount;
+    totals.issues += activitySummary.issueCount;
+    totals.merges += activitySummary.mergeCount;
+  }
+  return totals;
+}
+
 async function paginateSearch<T>(
   graphqlWithAuth: typeof graphql,
   query: string,
@@ -266,6 +282,8 @@ async function paginateSearch<T>(
 
   while (allNodes.length < SEARCH_MAX_RESULTS) {
     const { search } = page.parse(
+      // Each page's cursor comes from the one before it.
+      // oxlint-disable-next-line no-await-in-loop
       await graphqlWithAuth(query, {
         searchQuery,
         first: SEARCH_PAGE_SIZE,
@@ -404,15 +422,7 @@ export async function fetchGitHubActivity(
         username: config.username,
         repositoryCount: result.length,
         rateLimit: { remaining: rateLimit.remaining, cost: rateLimit.cost },
-        totalActivity: result.reduce(
-          (acc, repo) => ({
-            prs: acc.prs + repo.activitySummary.prCount,
-            reviews: acc.reviews + repo.activitySummary.reviewCount,
-            issues: acc.issues + repo.activitySummary.issueCount,
-            merges: acc.merges + repo.activitySummary.mergeCount,
-          }),
-          { prs: 0, reviews: 0, issues: 0, merges: 0 },
-        ),
+        totalActivity: totalActivity(result),
       },
       "GitHub activity processing completed",
     );

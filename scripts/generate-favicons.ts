@@ -1,9 +1,11 @@
 #!/usr/bin/env tsx
 
-import { writeFileSync } from "fs";
-import { dirname, join } from "path";
-import { fileURLToPath } from "url";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Resvg } from "@cf-wasm/resvg/node";
+// Node loads the CommonJS build, whose only export is the default. The import
+// plugin reads the ESM build's named exports instead.
+// oxlint-disable-next-line import/default
 import opentype from "opentype.js";
 import pngToIco from "png-to-ico";
 import { logger } from "@workspace/logger";
@@ -25,7 +27,7 @@ const APPLE_FILL = 0.62;
 const ICO_SIZES = [16, 32, 48];
 const APPLE_SIZE = 180;
 
-const STATIC = join(dirname(fileURLToPath(import.meta.url)), "..", "static");
+const STATIC = join(import.meta.dirname, "..", "static");
 
 interface Placement {
   d: string;
@@ -56,9 +58,10 @@ function inkSvg(
   fill: string,
   background?: string,
 ): string {
-  const tile = background
-    ? `<rect width="${CANVAS}" height="${CANVAS}" fill="${background}"/>`
-    : "";
+  const tile =
+    background !== undefined
+      ? `<rect width="${CANVAS}" height="${CANVAS}" fill="${background}"/>`
+      : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}">${tile}<g transform="${transform}"><path d="${d}" fill="${fill}"/></g></svg>`;
 }
 
@@ -71,13 +74,14 @@ async function rasterize(
 ): Promise<Buffer> {
   const resvg = await Resvg.async(svg, {
     fitTo: { mode: "width", value: size },
-    ...(background ? { background } : {}),
+    ...(background === undefined ? {} : { background }),
   });
   return Buffer.from(resvg.render().asPng());
 }
 
 async function main() {
   logger.info(`Loading ${FONT.family} @ ${FONT.weight}`);
+  // oxlint-disable-next-line import/no-named-as-default-member
   const font = opentype.parse(
     await loadGoogleFont(FONT.family, LETTERS, FONT.weight),
   );
@@ -110,7 +114,7 @@ async function main() {
 
 try {
   await main();
-} catch (err) {
-  logger.error({ err }, "Failed to generate favicons");
+} catch (error) {
+  logger.error({ err: error }, "Failed to generate favicons");
   process.exitCode = 1;
 }

@@ -23,10 +23,14 @@ const PROFILE_TOP = 255;
 export function thin<T>(items: readonly T[], max: number): T[] {
   if (items.length <= max) return [...items];
   const last = items.length - 1;
-  return Array.from(
-    { length: max },
-    (_, index) => items[Math.round((index * last) / (max - 1))]!,
+  // More items than slots puts the picks over a unit apart, so no two round
+  // to the same index and filtering keeps exactly `max` of them.
+  const picks = new Set(
+    Array.from({ length: max }, (_, index) =>
+      Math.round((index * last) / (max - 1)),
+    ),
   );
+  return items.filter((_, index) => picks.has(index));
 }
 
 /** A stored route bounded to `MAX_ROUTE_POINTS`, in both forms it is read in. */
@@ -71,11 +75,11 @@ export function decodePolyline(encoded: string): Coordinate[] {
     let group: number;
     do {
       if (index >= encoded.length) return null;
-      group = encoded.charCodeAt(index++) - 63;
+      group = (encoded.codePointAt(index++) ?? 63) - 63;
       result |= (group & 31) << shift;
       shift += 5;
     } while (group >= 32);
-    return result & 1 ? ~(result >> 1) : result >> 1;
+    return (result & 1) === 1 ? ~(result >> 1) : result >> 1;
   };
 
   while (index < encoded.length) {
@@ -112,10 +116,10 @@ function encodeDelta(delta: number): string {
   let value = delta < 0 ? ~(delta << 1) : delta << 1;
   let output = "";
   while (value >= 32) {
-    output += String.fromCharCode((32 | (value & 31)) + 63);
+    output += String.fromCodePoint((32 | (value & 31)) + 63);
     value >>= 5;
   }
-  return output + String.fromCharCode(value + 63);
+  return output + String.fromCodePoint(value + 63);
 }
 
 /**

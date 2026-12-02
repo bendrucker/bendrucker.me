@@ -61,7 +61,7 @@ function createLogger(minLevel: LogLevel = "info"): Logger {
 }
 
 const isProduction =
-  typeof process !== "undefined" && process.env?.NODE_ENV === "production";
+  typeof process === "object" && process.env.NODE_ENV === "production";
 
 export const logger: Logger = createLogger(isProduction ? "info" : "debug");
 export default logger;

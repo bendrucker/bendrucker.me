@@ -1,8 +1,17 @@
-import { sql, type CompiledQuery, type Kysely } from "kysely";
+import {
+  sql,
+  type CompiledQuery,
+  type InsertQueryBuilder,
+  type InsertResult,
+  type Kysely,
+} from "kysely";
 import type { Database } from "../db";
 import type { RepoActivity } from "@workspace/github";
 
-export function upsertRepo(db: Kysely<Database>, repo: RepoActivity) {
+export function upsertRepo(
+  db: Kysely<Database>,
+  repo: RepoActivity,
+): InsertQueryBuilder<Database, "repos", InsertResult> {
   return db
     .insertInto("repos")
     .values({
@@ -53,7 +62,10 @@ export function upsertRepo(db: Kysely<Database>, repo: RepoActivity) {
     );
 }
 
-export function upsertActivity(db: Kysely<Database>, repo: RepoActivity) {
+export function upsertActivity(
+  db: Kysely<Database>,
+  repo: RepoActivity,
+): InsertQueryBuilder<Database, "repoActivity", InsertResult> {
   const lastActivity = Math.floor(new Date(repo.lastActivity).getTime() / 1000);
 
   return db
@@ -119,7 +131,7 @@ export function upsertLanguageExtension(
   db: Kysely<Database>,
   name: string,
   ext: string,
-) {
+): InsertQueryBuilder<Database, "languageExtensions", InsertResult> {
   return db
     .insertInto("languageExtensions")
     .values({ name, extension: ext })
@@ -147,8 +159,10 @@ export function activityStatements(
   repos: RepoActivity[],
 ): CompiledQuery[] {
   return repos
-    .toSorted(
-      (a, b) => a.owner.localeCompare(b.owner) || a.name.localeCompare(b.name),
+    .toSorted((a, b) =>
+      a.owner === b.owner
+        ? a.name.localeCompare(b.name)
+        : a.owner.localeCompare(b.owner),
     )
     .flatMap((repo) => [
       upsertRepo(db, repo).compile(),

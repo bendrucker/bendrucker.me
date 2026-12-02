@@ -30,7 +30,7 @@ const path = computed(() => {
   // ride never made.
   const points =
     samples.value.length === 1
-      ? [samples.value[0]!, samples.value[0]!]
+      ? [...samples.value, ...samples.value]
       : samples.value;
 
   const lastIndex = points.length - 1;

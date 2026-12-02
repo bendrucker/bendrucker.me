@@ -1,9 +1,10 @@
-import eslintPluginAstro from "eslint-plugin-astro";
+import { configs as astroPluginConfigs } from "eslint-plugin-astro";
 import eslintPluginVue from "eslint-plugin-vue";
 import oxlint from "eslint-plugin-oxlint";
 import tsParser from "@typescript-eslint/parser";
 import vueParser from "vue-eslint-parser";
 
+const astroRecommended = astroPluginConfigs.recommended;
 const ASTRO_FILES = ["*.astro", "**/*.astro"];
 
 // Matches .oxlintrc.json, so the same comparison isn't an error in a template
@@ -17,7 +18,7 @@ const EQEQEQ = ["error", "always", { null: "ignore" }];
 const vueConfigs = eslintPluginVue.configs["flat/essential"].map((config) =>
   config.files ? config : { ...config, files: ["**/*.vue"] },
 );
-const astroConfigs = eslintPluginAstro.configs.recommended.map((config) =>
+const astroConfigs = astroRecommended.map((config) =>
   config.files ? config : { ...config, files: ASTRO_FILES },
 );
 

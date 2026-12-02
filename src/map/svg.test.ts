@@ -6,7 +6,7 @@ import { fetchTile, type DecodedFeature, type DecodedTile } from "./tiles";
 
 vi.mock("./tiles", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./tiles")>()),
-  fetchTile: vi.fn(),
+  fetchTile: vi.fn<typeof import("./tiles").fetchTile>(),
 }));
 
 const WIDTH = 150;

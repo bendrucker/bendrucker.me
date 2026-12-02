@@ -1,4 +1,9 @@
-import { sql, type CompiledQuery, type Kysely } from "kysely";
+import {
+  sql,
+  type CompiledQuery,
+  type Kysely,
+  type UpdateQueryBuilder,
+} from "kysely";
 import type { Database } from "../db";
 
 const ROW_ID = 1;
@@ -29,7 +34,7 @@ export interface SyncRecord {
 export function recordSync(
   db: Kysely<Database>,
   { payloadHash, changed }: SyncRecord,
-) {
+): UpdateQueryBuilder<Database, "syncState", "syncState", { version: number }> {
   const now = sql<string>`datetime('now')`;
 
   return db

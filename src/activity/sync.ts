@@ -54,6 +54,8 @@ export async function syncActivity(
 
   let changes = 0;
   for (let i = 0; i < statements.length; i += BATCH_SIZE) {
+    // A repo's row has to land before the activity rows that reference it.
+    // oxlint-disable-next-line no-await-in-loop
     changes += await store.batch(statements.slice(i, i + BATCH_SIZE));
   }
 

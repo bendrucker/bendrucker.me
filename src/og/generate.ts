@@ -4,12 +4,16 @@ import activityOgImage from "./templates/activity";
 import postOgImage from "./templates/post";
 import siteOgImage from "./templates/site";
 
-export async function generateOgImageForPost(post: CollectionEntry<"blog">) {
+export async function generateOgImageForPost(
+  post: CollectionEntry<"blog">,
+): Promise<Uint8Array<ArrayBuffer>> {
   const svg = await postOgImage(post);
   return svgToPng(svg);
 }
 
-export async function generateOgImageForSite() {
+export async function generateOgImageForSite(): Promise<
+  Uint8Array<ArrayBuffer>
+> {
   const svg = await siteOgImage();
   return svgToPng(svg);
 }
@@ -20,10 +24,12 @@ export interface ActivityOgStats {
   reviews: number;
   issues: number;
   years: number;
-  languages: Array<{ name: string; color: string; count: number }>;
+  languages: { name: string; color: string; count: number }[];
 }
 
-export async function generateOgImageForActivity(stats: ActivityOgStats) {
+export async function generateOgImageForActivity(
+  stats: ActivityOgStats,
+): Promise<Uint8Array<ArrayBuffer>> {
   const svg = await activityOgImage(stats);
   return svgToPng(svg);
 }

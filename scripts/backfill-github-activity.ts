@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
 
-import { execSync } from "child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { join } from "path";
-import { parseArgs } from "util";
+import { execSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   fetchGitHubActivity,
@@ -63,7 +63,7 @@ function mergeRepos(a: RepoActivity[], b: RepoActivity[]): RepoActivity[] {
     existing.activitySummary.hasMergedPRs ||= repo.activitySummary.hasMergedPRs;
   }
 
-  return Array.from(map.values());
+  return [...map.values()];
 }
 
 async function fetchWithSplitting(
@@ -126,7 +126,8 @@ async function main() {
   });
 
   const currentYear = new Date().getFullYear();
-  const startYear = values.from ? Number(values.from) : GITHUB_EPOCH_YEAR;
+  const startYear =
+    values.from === undefined ? GITHUB_EPOCH_YEAR : Number(values.from);
 
   for (let year = startYear; year <= currentYear; year++) {
     const cacheFile = join(cacheDir, `${year}.json`);
@@ -172,6 +173,8 @@ async function main() {
   for (let year = startYear; year <= currentYear; year++) {
     const cacheFile = join(cacheDir, `${year}.json`);
     if (!existsSync(cacheFile)) continue;
+    // The cache is this script's own output from the fetch above.
+    // oxlint-disable-next-line typescript/no-unsafe-argument
     allRepos.push(...JSON.parse(readFileSync(cacheFile, "utf-8")));
   }
 

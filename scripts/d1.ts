@@ -1,10 +1,10 @@
-import { execFileSync } from "child_process";
+import { execFileSync } from "node:child_process";
 import { logger } from "@workspace/logger";
-import { writeFileSync } from "fs";
-import { join } from "path";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { getPlatformProxy } from "wrangler";
 import type { RepoActivity } from "@workspace/github";
-import { d1Store } from "../src/activity/store";
+import { d1Store, type ActivityStore } from "../src/activity/store";
 import { syncActivity, syncStatements } from "../src/activity/sync";
 import type { CompiledQuery } from "kysely";
 import SQLite from "better-sqlite3";
@@ -15,7 +15,11 @@ import { z } from "zod";
 // D1, and two proxies would be two Miniflare instances over one state
 // directory. Remote bindings stay off: `MEDIA` has no local simulator, so
 // leaving them on opens a remote session that needs a login no script uses.
-export async function connectD1() {
+export async function connectD1(): Promise<{
+  store: ActivityStore;
+  env: { ACTIVITY_DB: D1Database; RAW: R2Bucket };
+  dispose: () => Promise<void>;
+}> {
   const { env, dispose } = await getPlatformProxy<{
     ACTIVITY_DB: D1Database;
     RAW: R2Bucket;
@@ -27,7 +31,7 @@ const quote = new SQLite(":memory:").prepare("SELECT quote(?)").pluck();
 
 export function formatSql(compiled: CompiledQuery): string {
   let i = 0;
-  const sql = compiled.sql.replace(/\?/g, () =>
+  const sql = compiled.sql.replaceAll("?", () =>
     String(quote.get(compiled.parameters[i++])),
   );
   return `${sql};`;
@@ -38,7 +42,10 @@ const DATABASE = "bendrucker-activity";
 /** Production, or the Miniflare state the dev servers and the seed share. */
 export type D1Target = "remote" | "local";
 
-export function executeD1(statements: string[], target: D1Target = "remote") {
+export function executeD1(
+  statements: string[],
+  target: D1Target = "remote",
+): void {
   const sqlFile = join(process.cwd(), "tmp", "d1-import.sql");
   writeFileSync(sqlFile, `${statements.join("\n")}\n`);
   execFileSync(
@@ -63,7 +70,7 @@ export function queryD1<T>(
     { encoding: "utf-8", maxBuffer: 256 * 1024 * 1024 },
   );
   const [first] = queryResult.parse(JSON.parse(stdout));
-  return first!.results.map((row) => schema.parse(row));
+  return (first?.results ?? []).map((row) => schema.parse(row));
 }
 
 /**

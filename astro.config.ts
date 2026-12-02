@@ -51,7 +51,9 @@ export default defineConfig({
   trailingSlash: SITE.trailingSlash,
   // Interactive runs stay human-readable. `npm run dev:json` opts into
   // machine-readable logs for tools that parse them.
-  ...(process.env.ASTRO_LOG_JSON ? { logger: logHandlers.json() } : {}),
+  ...(process.env.ASTRO_LOG_JSON === undefined
+    ? {}
+    : { logger: logHandlers.json() }),
   adapter: cloudflare({
     imageService: "compile",
     // Each dev server claims a debugger port by checking 9229 and binding it
@@ -109,7 +111,9 @@ export default defineConfig({
       tailwindcss(),
       {
         name: "copy-static-files",
-        buildStart: () => copyStaticFiles("static", "public"),
+        buildStart: () => {
+          copyStaticFiles("static", "public");
+        },
       },
     ],
     ssr: {

@@ -80,9 +80,11 @@ describe("encodeProfile", () => {
 
   it("round-trips the samples between them to within a level", () => {
     const samples = Array.from({ length: 100 }, (_, i) => i / 99);
-    decodeProfile(encodeProfile(samples)).forEach((sample, index) => {
+    for (const [index, sample] of decodeProfile(
+      encodeProfile(samples),
+    ).entries()) {
       expect(sample).toBeCloseTo(samples[index]!, 2);
-    });
+    }
   });
 
   it("holds a sample outside 0..1, or no number at all, inside the range", () => {

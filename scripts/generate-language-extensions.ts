@@ -1,5 +1,7 @@
 #!/usr/bin/env tsx
 
+// The package exports one binding per language, and this reads every one.
+// oxlint-disable-next-line import/no-namespace
 import * as languages from "linguist-languages";
 import type { Language } from "linguist-languages";
 import { logger } from "@workspace/logger";
@@ -12,7 +14,7 @@ const map: Record<string, string> = {};
 
 for (const language of Object.values<Language>(languages)) {
   const [extension] = language.extensions ?? [];
-  if (language.type === "programming" && extension) {
+  if (language.type === "programming" && extension !== undefined) {
     map[language.name] = extension;
   }
 }

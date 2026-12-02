@@ -1,5 +1,11 @@
-import { sql, type SqlBool } from "kysely";
-import type { InferResult, Kysely, WhereInterface } from "kysely";
+import {
+  sql,
+  type InferResult,
+  type Kysely,
+  type NotNull,
+  type SqlBool,
+  type WhereInterface,
+} from "kysely";
 import { z } from "zod";
 import type { Database } from "../db";
 import { SITE } from "../config";
@@ -10,7 +16,7 @@ import {
   yearsInput,
   type ActivityFilters,
 } from "./filters";
-import type { Repo } from "./types";
+import type { Language, Repo, YearCount } from "./types";
 
 function repoQuery(db: Kysely<Database>) {
   return db
@@ -62,14 +68,14 @@ function applyFilters(filters: ActivityFilters) {
     } else if (filters.owner === "external") {
       q = q.where("repos.owner", "!=", SITE.githubUsername);
     }
-    if (filters.language) {
+    if (filters.language !== undefined) {
       q = q.where("repos.primaryLanguageName", "=", filters.language);
     }
-    if (filters.search) {
+    if (filters.search !== undefined) {
       const escaped = filters.search
-        .replace(/\\/g, "\\\\")
-        .replace(/%/g, "\\%")
-        .replace(/_/g, "\\_");
+        .replaceAll("\\", String.raw`\\`)
+        .replaceAll("%", String.raw`\%`)
+        .replaceAll("_", String.raw`\_`);
       q = q.where(
         sql<SqlBool>`${sql.ref("repos.name")} like ${`%${escaped}%`} escape '\\'`,
       );
@@ -91,13 +97,14 @@ function mapRepoRow(row: RepoRow): Repo {
     owner: row.owner,
     description: row.description,
     url: row.url,
-    primaryLanguage: row.primaryLanguageName
-      ? {
-          name: row.primaryLanguageName,
-          color: row.primaryLanguageColor ?? "",
-          extension: row.primaryLanguageExtension ?? null,
-        }
-      : null,
+    primaryLanguage:
+      row.primaryLanguageName === null
+        ? null
+        : {
+            name: row.primaryLanguageName,
+            color: row.primaryLanguageColor ?? "",
+            extension: row.primaryLanguageExtension ?? null,
+          },
     stargazerCount: row.stargazerCount,
     createdAt: row.createdAt,
     lastActivity: new Date(row.lastActivity * 1000).toISOString(),
@@ -108,12 +115,13 @@ function mapRepoRow(row: RepoRow): Repo {
       mergeCount: row.mergeCount,
       hasMergedPRs: row.hasMergedPrs === 1,
     },
-    years: row.years
-      ? row.years
-          .split(",")
-          .map(Number)
-          .toSorted((a: number, b: number) => b - a)
-      : [],
+    years:
+      row.years === ""
+        ? []
+        : row.years
+            .split(",")
+            .map(Number)
+            .toSorted((a: number, b: number) => b - a),
   };
 }
 
@@ -124,13 +132,14 @@ export class InvalidCursorError extends Error {
 
   constructor(cursor: string) {
     super(`Invalid cursor: ${cursor}`);
+    this.name = "InvalidCursorError";
     this.cursor = cursor;
   }
 }
 
 function parseRecentCursor(cursor: string): { time: number; id: number } {
   const parts = cursor.split("|");
-  if (parts.length !== 2 || !parts[0] || isNaN(Number(parts[1]))) {
+  if (parts.length !== 2 || parts[0] === "" || isNaN(Number(parts[1]))) {
     throw new InvalidCursorError(cursor);
   }
   return { time: Number(parts[0]), id: Number(parts[1]) };
@@ -156,8 +165,34 @@ export type ReposInput = z.input<typeof reposQuery>;
 export type LanguagesInput = z.input<typeof languagesQuery>;
 export type YearsInput = z.input<typeof yearsInput>;
 
-export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
+export interface ReposPage {
+  repos: Repo[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  total: number;
+}
+
+export interface LanguageCounts {
+  languages: Language[];
+  total: number;
+}
+
+export interface ActivityTotals {
+  repos: number;
+  prs: number;
+  reviews: number;
+  issues: number;
+  years: number;
+}
+
+export async function queryRepos(
+  db: Kysely<Database>,
+  input: ReposInput,
+): Promise<ReposPage> {
   const { all, cursor, sort, ...filters } = reposQuery.parse(input);
+  const { year } = filters;
+  // An empty cursor names the first page, as an absent one does.
+  const after = cursor === "" ? undefined : cursor;
 
   const countSubquery = db
     .selectFrom("repos")
@@ -165,7 +200,9 @@ export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
     .$call(applyFilters(filters))
     .select("repos.id")
     .groupBy("repos.id")
-    .$if(!!filters.year, (qb) => qb.having(yearHaving, "=", filters.year!));
+    .$call((qb) =>
+      year === undefined ? qb : qb.having(yearHaving, "=", year),
+    );
 
   const countResult = await db
     .selectFrom(countSubquery.as("sub"))
@@ -177,7 +214,9 @@ export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
   if (all) {
     const rows = await repoQuery(db)
       .$call(applyFilters(filters))
-      .$if(!!filters.year, (qb) => qb.having(yearHaving, "=", filters.year!))
+      .$call((qb) =>
+        year === undefined ? qb : qb.having(yearHaving, "=", year),
+      )
       .orderBy(sql`last_activity`, "desc")
       .execute();
     const repos = rows.map((row) => mapRepoRow(row));
@@ -186,16 +225,20 @@ export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
 
   let query = repoQuery(db)
     .$call(applyFilters(filters))
-    .$if(!!filters.year, (qb) => qb.having(yearHaving, "=", filters.year!));
+    .$call((qb) =>
+      year === undefined ? qb : qb.having(yearHaving, "=", year),
+    );
 
   switch (sort) {
     case "recent": {
-      const parsed = cursor ? parseRecentCursor(cursor) : null;
+      const parsed = after === undefined ? null : parseRecentCursor(after);
       query = query
-        .$if(!!parsed, (qb) =>
-          qb.having(
-            sql<SqlBool>`(max(${sql.ref("repoActivity.lastActivity")}) < ${parsed!.time} or (max(${sql.ref("repoActivity.lastActivity")}) = ${parsed!.time} and ${sql.ref("repos.id")} < ${parsed!.id}))`,
-          ),
+        .$call((qb) =>
+          parsed === null
+            ? qb
+            : qb.having(
+                sql<SqlBool>`(max(${sql.ref("repoActivity.lastActivity")}) < ${parsed.time} or (max(${sql.ref("repoActivity.lastActivity")}) = ${parsed.time} and ${sql.ref("repos.id")} < ${parsed.id}))`,
+              ),
         )
         .orderBy(sql`last_activity`, "desc")
         .orderBy("repos.id", "desc")
@@ -210,21 +253,27 @@ export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
         )
         .orderBy("repos.id", "desc")
         .limit(PAGE_SIZE + 1)
-        .$if(!!cursor, (qb) => qb.offset(parseOffsetCursor(cursor!)));
+        .$call((qb) =>
+          after === undefined ? qb : qb.offset(parseOffsetCursor(after)),
+        );
       break;
     case "stars":
       query = query
         .orderBy("repos.stargazerCount", "desc")
         .orderBy("repos.id", "desc")
         .limit(PAGE_SIZE + 1)
-        .$if(!!cursor, (qb) => qb.offset(parseOffsetCursor(cursor!)));
+        .$call((qb) =>
+          after === undefined ? qb : qb.offset(parseOffsetCursor(after)),
+        );
       break;
     case "name":
       query = query
         .orderBy("repos.name", "asc")
         .orderBy("repos.id", "asc")
         .limit(PAGE_SIZE + 1)
-        .$if(!!cursor, (qb) => qb.offset(parseOffsetCursor(cursor!)));
+        .$call((qb) =>
+          after === undefined ? qb : qb.offset(parseOffsetCursor(after)),
+        );
       break;
     default: {
       const _exhaustive: never = sort;
@@ -242,7 +291,7 @@ export async function queryRepos(db: Kysely<Database>, input: ReposInput) {
     if (sort === "recent") {
       nextCursor = `${last.lastActivity}|${last.id}`;
     } else {
-      const offset = cursor ? parseOffsetCursor(cursor) : 0;
+      const offset = after === undefined ? 0 : parseOffsetCursor(after);
       nextCursor = String(offset + PAGE_SIZE);
     }
   }
@@ -281,8 +330,9 @@ export async function queryYearRepos(
 export async function queryLanguages(
   db: Kysely<Database>,
   input: LanguagesInput,
-) {
+): Promise<LanguageCounts> {
   const { limit, ...filters } = languagesQuery.parse(input);
+  const { year } = filters;
 
   const subquery = db
     .selectFrom("repos")
@@ -295,8 +345,14 @@ export async function queryLanguages(
       "repos.primaryLanguageName",
       "repos.primaryLanguageColor",
     ])
+    .$narrowType<{
+      primaryLanguageName: NotNull;
+      primaryLanguageColor: NotNull;
+    }>()
     .groupBy("repos.id")
-    .$if(!!filters.year, (qb) => qb.having(yearHaving, "=", filters.year!));
+    .$call((qb) =>
+      year === undefined ? qb : qb.having(yearHaving, "=", year),
+    );
 
   const rows = await db
     .selectFrom(subquery.as("sub"))
@@ -313,14 +369,14 @@ export async function queryLanguages(
     ])
     .groupBy("sub.primaryLanguageName")
     .orderBy(sql`count`, "desc")
-    .$if(limit != null, (qb) => qb.limit(limit!))
+    .$call((qb) => (limit === undefined ? qb : qb.limit(limit)))
     .execute();
 
   const total = rows.reduce((sum, row) => sum + row.count, 0);
 
   const languages = rows.map((row) => ({
-    name: row.name!,
-    color: row.color!,
+    name: row.name,
+    color: row.color,
     extension: row.extension,
     count: row.count,
   }));
@@ -328,7 +384,10 @@ export async function queryLanguages(
   return { languages, total };
 }
 
-export async function queryYears(db: Kysely<Database>, input: YearsInput) {
+export async function queryYears(
+  db: Kysely<Database>,
+  input: YearsInput,
+): Promise<{ years: YearCount[] }> {
   const filters = yearsInput.parse(input);
 
   const rows = await db
@@ -346,7 +405,9 @@ export async function queryYears(db: Kysely<Database>, input: YearsInput) {
   return { years: rows };
 }
 
-export async function queryYearsByLastActivity(db: Kysely<Database>) {
+export async function queryYearsByLastActivity(
+  db: Kysely<Database>,
+): Promise<{ years: YearCount[] }> {
   const subquery = db
     .selectFrom("repos")
     .innerJoin("repoActivity", "repoActivity.repoId", "repos.id")
@@ -366,7 +427,9 @@ export async function queryYearsByLastActivity(db: Kysely<Database>) {
   return { years: rows };
 }
 
-export async function queryActivityTotals(db: Kysely<Database>) {
+export async function queryActivityTotals(
+  db: Kysely<Database>,
+): Promise<ActivityTotals> {
   return db
     .selectFrom("repos")
     .innerJoin("repoActivity", "repoActivity.repoId", "repos.id")

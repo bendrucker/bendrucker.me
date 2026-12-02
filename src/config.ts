@@ -1,4 +1,27 @@
-export const SITE = {
+// Typed rather than `as const`: the flags below are settings, and a literal
+// `false` would make every branch on one read as dead code.
+export interface Site {
+  website: string;
+  trailingSlash: "always" | "never" | "ignore";
+  author: string;
+  profile: string;
+  desc: string;
+  title: string;
+  ogImage: string;
+  lightAndDarkMode: boolean;
+  postPerPage: number;
+  scheduledPostMargin: number;
+  showArchives: boolean;
+  showBackButton: boolean;
+  viewSource: { text: string; url: string };
+  dynamicOgImage: boolean;
+  dir: "ltr" | "rtl" | "auto";
+  lang: string;
+  timezone: string;
+  githubUsername: string;
+}
+
+export const SITE: Readonly<Site> = {
   website: "https://www.bendrucker.me/",
   trailingSlash: "always",
   author: "Ben Drucker",
@@ -20,4 +43,4 @@ export const SITE = {
   lang: "en", // html lang code. Set this empty and default will be "en"
   timezone: "America/Los_Angeles", // Default global timezone (IANA format) https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
   githubUsername: "bendrucker",
-} as const;
+};

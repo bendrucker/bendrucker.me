@@ -3,12 +3,12 @@ import type { StoryControlSet } from "@/stories/controls";
 import PanelControls from "@/stories/PanelControls.vue";
 import PreviewControls from "@/stories/PreviewControls.vue";
 import { epicRide } from "./fixtures";
-import * as format from "./format";
+import { formatClock, formatDistance, formatElevation } from "./format";
 import StatValue from "./StatValue.vue";
 
-const distance = format.formatDistance(epicRide.distanceMi, "imperial");
-const elevation = format.formatElevation(epicRide.elevationFt, "imperial");
-const clock = format.formatClock(epicRide.movingSeconds);
+const distance = formatDistance(epicRide.distanceMi, "imperial");
+const elevation = formatElevation(epicRide.elevationFt, "imperial");
+const clock = formatClock(epicRide.movingSeconds);
 
 const controls: StoryControlSet = {
   value: { type: "text", title: "value" },

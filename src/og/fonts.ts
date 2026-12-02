@@ -19,7 +19,7 @@ export async function loadGoogleFont(
   );
 
   const url = resource?.[1];
-  if (!url) throw new Error("Failed to download dynamic font");
+  if (url === undefined) throw new Error("Failed to download dynamic font");
 
   const res = await fetch(url);
 
@@ -33,7 +33,7 @@ export async function loadGoogleFont(
 async function loadGoogleFonts(
   text: string,
 ): Promise<
-  Array<{ name: string; data: ArrayBuffer; weight: number; style: string }>
+  { name: string; data: ArrayBuffer; weight: number; style: string }[]
 > {
   const fontsConfig = [
     {

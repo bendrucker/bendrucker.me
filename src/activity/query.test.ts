@@ -342,9 +342,9 @@ describe("queryRepos pagination", () => {
   ] as const)(
     "throws InvalidCursorError for a malformed %s cursor",
     async (_label, options) => {
-      const rejects = expect(queryRepos(db, options)).rejects;
-      await rejects.toThrow(InvalidCursorError);
-      await rejects.toMatchObject({ cursor: options.cursor });
+      const query = queryRepos(db, options);
+      await expect(query).rejects.toThrow(InvalidCursorError);
+      await expect(query).rejects.toMatchObject({ cursor: options.cursor });
     },
   );
 });

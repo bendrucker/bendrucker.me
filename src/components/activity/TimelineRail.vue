@@ -19,7 +19,7 @@ const expanded = ref(false);
 
 const windowedYears = computed(() => {
   const currentIdx = props.years.findIndex((y) => y.year === props.currentYear);
-  const center = currentIdx >= 0 ? currentIdx : 0;
+  const center = currentIdx !== -1 ? currentIdx : 0;
   const half = Math.floor(MAX_VISIBLE / 2);
   let start = Math.max(0, center - half);
   let end = start + MAX_VISIBLE;

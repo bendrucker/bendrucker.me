@@ -34,7 +34,7 @@ export interface DecodedFeature {
   class?: string;
   /** 1 point, 2 line, 3 polygon, per the vector tile spec. */
   type: number;
-  rings: Array<Array<{ x: number; y: number }>>;
+  rings: { x: number; y: number }[][];
 }
 
 /**
@@ -91,7 +91,7 @@ export async function fetchTile(
   const url = new URL(
     `${TILE_URL}/${placement.z}/${placement.x}/${placement.y}.mvt`,
   );
-  if (key) url.searchParams.set("key", key);
+  if (key !== undefined && key !== "") url.searchParams.set("key", key);
 
   // A missing tile is ordinary: the grid can reach past the edge of coverage,
   // and open water has nothing to publish. A tile that errors outright is
@@ -152,7 +152,7 @@ function readFeatures(layer: VectorTileLayer): DecodedFeature[] {
   const features: DecodedFeature[] = [];
   for (let index = 0; index < layer.length; index++) {
     const feature = layer.feature(index);
-    const featureClass = feature.properties["class"];
+    const featureClass = feature.properties.class;
     features.push({
       ...(typeof featureClass === "string" ? { class: featureClass } : {}),
       type: feature.type,

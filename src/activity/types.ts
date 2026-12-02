@@ -134,7 +134,10 @@ export type IconName = (typeof iconNames)[number];
  * label stays the accessible name and the icon can be hidden, which stops a
  * screen reader announcing the icon beside "3,204 ft climb".
  */
-type Decorated = { icon?: IconName; label: string };
+interface Decorated {
+  icon?: IconName;
+  label: string;
+}
 
 export interface RideBadge extends Decorated {
   kind: RideBadgeKind;

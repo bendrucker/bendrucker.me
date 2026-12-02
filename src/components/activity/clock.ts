@@ -34,7 +34,7 @@ export function readerClock(): Clock {
 }
 
 function zoned(clock: Clock): { in?: ContextFn<Date> } {
-  return clock.zone ? { in: tz(clock.zone) } : {};
+  return clock.zone === undefined ? {} : { in: tz(clock.zone) };
 }
 
 export interface ActivityDate {

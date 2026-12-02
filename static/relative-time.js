@@ -4,9 +4,9 @@
   function updateRelativeTime() {
     const timeElements = document.querySelectorAll("time[data-relative]");
 
-    timeElements.forEach((timeEl) => {
+    for (const timeEl of timeElements) {
       const datetime = timeEl.getAttribute("datetime");
-      if (!datetime) return;
+      if (!datetime) continue;
 
       const date = new Date(datetime);
       const now = new Date();
@@ -41,7 +41,7 @@
       }
 
       timeEl.textContent = relativeTime;
-    });
+    }
   }
 
   // Update on page load

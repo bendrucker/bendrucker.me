@@ -4,7 +4,8 @@ import { fetchActivity } from "../../src/activity/github";
 import { syncActivity } from "../../src/activity/sync";
 
 type Env = Required<Cloudflare.Env> & {
-  GITHUB_TOKEN: string;
+  /** A secret, so nothing but the deploy guarantees it is set. */
+  GITHUB_TOKEN?: string;
 };
 
 async function updateGitHubActivity(env: Env): Promise<void> {
@@ -12,13 +13,14 @@ async function updateGitHubActivity(env: Env): Promise<void> {
 
   logger.info("Fetching GitHub activity data");
 
-  if (!env.GITHUB_TOKEN) {
+  const token = env.GITHUB_TOKEN;
+  if (token === undefined || token === "") {
     throw new Error("GITHUB_TOKEN environment variable is required");
   }
 
   const now = new Date();
   const yearStart = new Date(now.getFullYear(), 0, 1);
-  const { repos } = await fetchActivity(env.GITHUB_TOKEN, {
+  const { repos } = await fetchActivity(token, {
     from: yearStart,
     to: now,
   });

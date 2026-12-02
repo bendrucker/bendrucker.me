@@ -23,7 +23,10 @@ function cleared<T extends z.ZodType>(schema: T) {
 // Text the controls clear to an empty string, which filters nothing and so is
 // the same as no filter at all.
 const text = cleared(
-  z.string().transform((value) => value.trim() || undefined),
+  z.string().transform((value) => {
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  }),
 );
 
 // "all" is the owner control's value for an unfiltered owner, and an omitted

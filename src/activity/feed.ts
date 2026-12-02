@@ -756,7 +756,7 @@ function ranked(
         detail: `'${String(entry.year).slice(2)}${extra(entry)}`,
         value,
       };
-      if (entry.ride.stravaUrl) row.href = entry.ride.stravaUrl;
+      if (entry.ride.stravaUrl !== undefined) row.href = entry.ride.stravaUrl;
       return row;
     });
 }
@@ -796,7 +796,7 @@ function rankedClimbs(
         detail: `'${String(entry.year).slice(2)}`,
         value: feet(climb.gainM),
       };
-      if (entry.ride.stravaUrl) row.href = entry.ride.stravaUrl;
+      if (entry.ride.stravaUrl !== undefined) row.href = entry.ride.stravaUrl;
       return [row];
     });
 }

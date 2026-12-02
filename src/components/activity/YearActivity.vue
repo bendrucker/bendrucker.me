@@ -46,7 +46,7 @@ const state = reactive<{
 const prevYear = computed(() => {
   const sorted = props.years.map((y) => y.year).toSorted((a, b) => b - a);
   const idx = sorted.indexOf(props.year);
-  return idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
+  return idx !== -1 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
 });
 
 const nextYear = computed(() => {
@@ -61,7 +61,7 @@ const footerYears = computed(() => {
   const all = props.years;
   if (all.length <= MAX_FOOTER_YEARS) return all;
   const idx = all.findIndex((y) => y.year === props.year);
-  const center = idx >= 0 ? idx : 0;
+  const center = idx !== -1 ? idx : 0;
   const half = Math.floor(MAX_FOOTER_YEARS / 2);
   let start = Math.max(0, center - half);
   let end = start + MAX_FOOTER_YEARS;
@@ -92,19 +92,21 @@ async function fetchAllRepos() {
   state.loading = true;
   state.repos = [];
   try {
-    let allRepos: Repo[] = [];
+    const allRepos: Repo[] = [];
     let cursor: string | null = null;
     let hasMore = true;
     let pages = 0;
 
     while (hasMore && pages < MAX_PAGES) {
       pages++;
+      // Each page's cursor comes from the one before it.
+      // oxlint-disable-next-line no-await-in-loop
       const { data, error } = await actions.fetchRepos({
         ...state.filters,
         cursor,
       });
       if (error) break;
-      allRepos = allRepos.concat(data.repos);
+      allRepos.push(...data.repos);
       cursor = data.nextCursor;
       hasMore = data.hasMore;
       state.total = data.total;
