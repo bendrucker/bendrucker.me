@@ -57,6 +57,8 @@ export default defineConfig({
     // Each dev server claims a debugger port by checking 9229 and binding it
     // later, so two worktrees starting at once both pick it and one crashes.
     inspectorPort: false,
+    // The plugin stopped reading this variable itself, so it is mapped here.
+    remoteBindings: process.env.CLOUDFLARE_VITE_FORCE_LOCAL !== "true",
   }),
   cache: {
     provider: cacheCloudflare(),
