@@ -94,14 +94,14 @@ function navigateToYear(year: number) {
 onMounted(() => {
   state.currentYear = calendarYear.value;
   prefetchNext();
-  fetchLanguages();
-  fetchYears();
+  void fetchLanguages();
+  void fetchYears();
 });
 
 // `defaultWindow` is `undefined` on the server, where the bare global would
 // throw during the island's SSR render. Astro renders this component before it
 // hydrates, so setup runs in both places.
-useInfiniteScroll(defaultWindow, () => fetchRepos(), {
+useInfiniteScroll(defaultWindow, async () => fetchRepos(), {
   distance: 200,
   canLoadMore: () => state.hasMore,
 });
