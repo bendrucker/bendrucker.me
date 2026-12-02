@@ -133,8 +133,8 @@ async function fetchLanguages() {
 }
 
 const debouncedRefresh = debounce(() => {
-  fetchAllRepos();
-  fetchLanguages();
+  void fetchAllRepos();
+  void fetchLanguages();
 }, 300);
 
 watch(
@@ -144,8 +144,8 @@ watch(
     if (searchChanged) {
       debouncedRefresh();
     } else {
-      fetchAllRepos();
-      fetchLanguages();
+      void fetchAllRepos();
+      void fetchLanguages();
     }
   },
   { deep: true },
@@ -160,7 +160,7 @@ function selectLanguage(language: string | null) {
 }
 
 onMounted(() => {
-  fetchLanguages();
+  void fetchLanguages();
 });
 </script>
 

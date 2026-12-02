@@ -2,10 +2,33 @@ import { configs as astroPluginConfigs } from "eslint-plugin-astro";
 import eslintPluginVue from "eslint-plugin-vue";
 import oxlint from "eslint-plugin-oxlint";
 import tsParser from "@typescript-eslint/parser";
+import tsPlugin from "@typescript-eslint/eslint-plugin";
 import vueParser from "vue-eslint-parser";
 
 const astroRecommended = astroPluginConfigs.recommended;
 const ASTRO_FILES = ["*.astro", "**/*.astro"];
+
+// tsgolint reads only .ts, so `oxlint --type-aware` never sees a .vue script
+// block or .astro frontmatter. typescript-eslint covers them with nine of the
+// type-aware rules oxlint runs, under the same options. Building the TypeScript programs takes
+// the run from about two seconds to about fifteen, so it runs under
+// `npm run lint:types` (which sets this) and stays out of `npm run lint`.
+const TYPE_AWARE = Boolean(process.env.ESLINT_TYPE_AWARE);
+
+const TYPE_AWARE_RULES = {
+  "@typescript-eslint/no-unsafe-type-assertion": "error",
+  "@typescript-eslint/no-floating-promises": "error",
+  "@typescript-eslint/no-misused-promises": "error",
+  "@typescript-eslint/promise-function-async": "error",
+  "@typescript-eslint/return-await": "error",
+  "@typescript-eslint/prefer-promise-reject-errors": "error",
+  "@typescript-eslint/no-implied-eval": "error",
+  "@typescript-eslint/restrict-template-expressions": [
+    "error",
+    { allowNever: true },
+  ],
+  "@typescript-eslint/no-unnecessary-type-assertion": "error",
+};
 
 // Matches .oxlintrc.json, so the same comparison isn't an error in a template
 // and fine everywhere else. `== null` is the deliberate null-or-undefined idiom.
@@ -64,6 +87,40 @@ export default [
     files: ["**/*.vue"],
     rules: { "vue/no-console": "error", "vue/eqeqeq": EQEQEQ },
   },
+  ...(TYPE_AWARE
+    ? [
+        {
+          // Reaches .vue <script> only. vue-eslint-parser doesn't put
+          // <template> expressions in the TypeScript program, so a cast in an
+          // event handler there is still the reviewer's to catch.
+          // astro-eslint-parser does include template expressions.
+          files: ["**/*.vue", ...ASTRO_FILES],
+          plugins: { "@typescript-eslint": tsPlugin },
+          rules: TYPE_AWARE_RULES,
+        },
+        {
+          files: ["**/*.vue"],
+          languageOptions: { parserOptions: { projectService: true } },
+        },
+        {
+          // astro-eslint-parser has no projectService and warns per file when
+          // given one.
+          files: ASTRO_FILES,
+          languageOptions: {
+            parserOptions: {
+              project: true,
+              tsconfigRootDir: import.meta.dirname,
+            },
+          },
+        },
+        {
+          // Matches the .oxlintrc.json override: stories assert partial
+          // shapes of types too large to build whole.
+          files: ["**/*.story.vue"],
+          rules: { "@typescript-eslint/no-unsafe-type-assertion": "off" },
+        },
+      ]
+    : []),
   {
     // oxlint owns plain .ts/.js files entirely. Without this, eslint-plugin-oxlint's
     // generated config (which mirrors oxlint's file scope to turn off overlapping rules)

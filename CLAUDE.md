@@ -63,8 +63,12 @@ narrows it with a check, `.at()`, or a destructuring default; tests assert it
 with `!`, which `no-unnecessary-type-assertion` flags once it is no longer
 needed.
 
-tsgolint reads only `.ts`, so a cast or a dropped promise in a `.vue` or
-`.astro` file reaches no linter and is the reviewer's to catch.
+tsgolint reads only `.ts`, so `lint:types` also runs ESLint with
+typescript-eslint's copies of nine of those rules over `.vue` script blocks and
+`.astro` files, gated on `ESLINT_TYPE_AWARE` because building those TypeScript
+programs takes ESLint from about two seconds to about fifteen. A `.vue`
+`<template>` is still outside the type checker, so a cast in an event handler
+there is the reviewer's to catch.
 
 ### Async
 
