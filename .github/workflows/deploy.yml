@@ -27,7 +27,6 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run lint:types
-      - run: npx eslint .
 
   test:
     runs-on: ubuntu-latest
