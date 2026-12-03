@@ -162,10 +162,10 @@ const nextPost =
     progressBar.id = "myBar";
 
     // Append the progress bar to the progress container
-    progressContainer.appendChild(progressBar);
+    progressContainer.append(progressBar);
 
     // Append the progress container to the document body or any other desired parent element
-    document.body.appendChild(progressContainer);
+    document.body.append(progressContainer);
   }
   createProgressBar();
 
@@ -180,7 +180,7 @@ const nextPost =
         document.documentElement.clientHeight;
       const scrolled = (winScroll / height) * 100;
       if (document) {
-        const myBar = document.getElementById("myBar");
+        const myBar = document.querySelector("#myBar");
         if (myBar) {
           myBar.style.width = `${scrolled}%`;
         }
@@ -192,9 +192,7 @@ const nextPost =
   /** Attaches links to headings in the document,
    *  allowing sharing of sections easily */
   function addHeadingLinks() {
-    const headings = Array.from(
-      document.querySelectorAll("h2, h3, h4, h5, h6"),
-    );
+    const headings = [...document.querySelectorAll("h2, h3, h4, h5, h6")];
     for (const heading of headings) {
       heading.classList.add("group");
       const link = document.createElement("a");
@@ -205,8 +203,8 @@ const nextPost =
       const span = document.createElement("span");
       span.ariaHidden = "true";
       span.innerText = "#";
-      link.appendChild(span);
-      heading.appendChild(link);
+      link.append(span);
+      heading.append(link);
     }
   }
   addHeadingLinks();
@@ -215,7 +213,7 @@ const nextPost =
    * allowing users to copy code easily. */
   function attachCopyButtons() {
     const copyButtonLabel = "Copy";
-    const codeBlocks = Array.from(document.querySelectorAll("pre"));
+    const codeBlocks = [...document.querySelectorAll("pre")];
 
     for (const codeBlock of codeBlocks) {
       const wrapper = document.createElement("div");
@@ -235,11 +233,11 @@ const nextPost =
       copyButton.className = `copy-code absolute end-3 ${topClass} rounded bg-muted border border-muted px-2 py-1 text-xs leading-4 text-foreground font-medium`;
       copyButton.innerHTML = copyButtonLabel;
       codeBlock.setAttribute("tabindex", "0");
-      codeBlock.appendChild(copyButton);
+      codeBlock.append(copyButton);
 
       // wrap codebock with relative parent element
       codeBlock?.parentNode?.insertBefore(wrapper, codeBlock);
-      wrapper.appendChild(codeBlock);
+      wrapper.append(codeBlock);
 
       copyButton.addEventListener("click", async () => {
         await copyCode(codeBlock, copyButton);

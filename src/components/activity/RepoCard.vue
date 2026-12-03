@@ -25,7 +25,9 @@ onMounted(() => {
 const isExternal = computed(() => props.repo.owner !== props.username);
 
 const isNew = computed(
-  () => !!props.repo.createdAt && isNewRepo(props.repo.createdAt, props.clock),
+  () =>
+    Boolean(props.repo.createdAt) &&
+    isNewRepo(props.repo.createdAt, props.clock),
 );
 
 const createdTitle = computed(() =>
@@ -49,9 +51,8 @@ function getGitHubSearchUrl(type: "pr" | "review" | "issue" | "merge"): string {
   const baseUrl = "https://github.com/search";
   const repoQuery = `repo:${repo.owner}/${repo.name}`;
   const years = repo.years ?? [];
-  const oldestYear = years.length
-    ? Math.min(...years)
-    : activityYear(props.clock.now);
+  const oldestYear =
+    years.length > 0 ? Math.min(...years) : activityYear(props.clock.now);
   const timeFilter = `created:>${oldestYear}-01-01`;
 
   let query = "";

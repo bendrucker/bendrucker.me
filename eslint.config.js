@@ -1,15 +1,16 @@
-import eslintPluginAstro from "eslint-plugin-astro";
+import { configs as astroPluginConfigs } from "eslint-plugin-astro";
 import eslintPluginVue from "eslint-plugin-vue";
 import oxlint from "eslint-plugin-oxlint";
 import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import vueParser from "vue-eslint-parser";
 
+const astroRecommended = astroPluginConfigs.recommended;
 const ASTRO_FILES = ["*.astro", "**/*.astro"];
 
 // tsgolint reads only .ts, so `oxlint --type-aware` never sees a .vue script
-// block or .astro frontmatter. typescript-eslint covers them with the same
-// rules and options as .oxlintrc.json. Building the TypeScript programs takes
+// block or .astro frontmatter. typescript-eslint covers them with nine of the
+// type-aware rules oxlint runs, under the same options. Building the TypeScript programs takes
 // the run from about two seconds to about fifteen, so it runs under
 // `npm run lint:types` (which sets this) and stays out of `npm run lint`.
 const TYPE_AWARE = Boolean(process.env.ESLINT_TYPE_AWARE);
@@ -40,7 +41,7 @@ const EQEQEQ = ["error", "always", { null: "ignore" }];
 const vueConfigs = eslintPluginVue.configs["flat/essential"].map((config) =>
   config.files ? config : { ...config, files: ["**/*.vue"] },
 );
-const astroConfigs = eslintPluginAstro.configs.recommended.map((config) =>
+const astroConfigs = astroRecommended.map((config) =>
   config.files ? config : { ...config, files: ASTRO_FILES },
 );
 

@@ -245,7 +245,8 @@ function strictNamer(): ClimbNamer {
  * either "2 slots available now." or one "Slot available after: <time>, in 12
  * seconds." line for each slot still cooling down. Asking it costs no slot.
  */
-async function waitForSlot(base: string): Promise<string> {
+async function waitForSlot(endpoint: string): Promise<string> {
+  let base = endpoint;
   for (;;) {
     const response = await fetch(`${base}api/status`, {
       headers: { "User-Agent": USER_AGENT },
@@ -311,15 +312,16 @@ function printTable(backfilled: Backfilled[]): void {
       climb.name ?? "",
     ]);
   const table = [["ride", "date", "pos", "gain ft", "name"], ...rows];
-  const widths = table[0]!.map((_, column) =>
-    Math.max(...table.map((row) => row[column]!.length)),
-  );
+  const widths =
+    table[0]?.map((_, column) =>
+      Math.max(...table.map((row) => row[column]?.length ?? 0)),
+    ) ?? [];
   const numeric = new Set([2, 3]);
   for (const row of table) {
     const cells = row.map((cell, column) =>
       numeric.has(column)
-        ? cell.padStart(widths[column]!)
-        : cell.padEnd(widths[column]!),
+        ? cell.padStart(widths[column] ?? 0)
+        : cell.padEnd(widths[column] ?? 0),
     );
     process.stdout.write(`${cells.join("  ").trimEnd()}\n`);
   }

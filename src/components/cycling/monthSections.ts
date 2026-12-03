@@ -25,7 +25,7 @@ export function useMonthSections(
       "[data-month-key]",
     )) {
       const key = element.dataset.monthKey;
-      if (!key || !wanted.has(key)) continue;
+      if (key === undefined || !wanted.has(key)) continue;
       sections.set(element, key);
     }
     return sections;

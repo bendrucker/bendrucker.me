@@ -44,10 +44,10 @@ const clock = useClock(props.renderedAt);
 const calendarYear = computed(() => activityYear(clock.value.now));
 
 const reposWithDividers = computed(() => {
-  const items: Array<
+  const items: (
     | { type: "divider"; year: number; key: string }
     | { type: "repo"; repo: Repo; key: string }
-  > = [];
+  )[] = [];
   const showDividers = state.filters.sort === "recent";
   let lastYear: number | null = null;
 

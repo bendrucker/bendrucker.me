@@ -1,7 +1,6 @@
 import { climbSpans } from "@/activity/climb";
-import { decodeProfile } from "@/activity/track";
 
-export { decodeProfile };
+export { decodeProfile } from "@/activity/track";
 
 const DEFAULT_SAMPLE_COUNT = 22;
 
@@ -39,7 +38,7 @@ const HARMONICS = [1, 2, 3];
 export function seededRandom(seed: string): () => number {
   let state = 0;
   for (const character of seed) {
-    state = (state * 31 + character.charCodeAt(0)) >>> 0;
+    state = (state * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
   }
   return () => {
     state = (state * 1664525 + 1013904223) >>> 0;

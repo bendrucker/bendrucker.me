@@ -314,7 +314,7 @@ function bestOf(...ladders: PowerBest[][]): PowerBest[] {
       .filter((watts) => watts !== null && watts !== undefined);
     return {
       ...duration,
-      watts: measured.length ? Math.max(...measured) : null,
+      watts: measured.length > 0 ? Math.max(...measured) : null,
     };
   });
 }

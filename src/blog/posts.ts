@@ -1,14 +1,16 @@
 import type { CollectionEntry } from "astro:content";
 import { SITE } from "@/config";
 
-export const postFilter = ({ data }: CollectionEntry<"blog">) => {
+export const postFilter = ({ data }: CollectionEntry<"blog">): boolean => {
   const isPublishTimePassed =
     Date.now() >
     new Date(data.pubDatetime).getTime() - SITE.scheduledPostMargin;
   return !data.draft && (import.meta.env.DEV || isPublishTimePassed);
 };
 
-export const getSortedPosts = (posts: CollectionEntry<"blog">[]) =>
+export const getSortedPosts = (
+  posts: CollectionEntry<"blog">[],
+): CollectionEntry<"blog">[] =>
   posts
     .filter((post) => postFilter(post))
     .toSorted(

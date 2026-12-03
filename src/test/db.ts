@@ -65,20 +65,20 @@ export interface SeedRepo {
   primaryLanguageColor?: string | null;
   stargazerCount?: number;
   createdAt?: string | null;
-  activity: Array<{
+  activity: {
     lastActivity: number;
     prCount?: number;
     reviewCount?: number;
     issueCount?: number;
     mergeCount?: number;
     hasMergedPrs?: 0 | 1;
-  }>;
+  }[];
 }
 
 export async function seed(
   db: Kysely<Database>,
   repos: SeedRepo[],
-  languageExtensions: Array<{ name: string; extension: string }> = [],
+  languageExtensions: { name: string; extension: string }[] = [],
 ): Promise<void> {
   for (const repo of repos) {
     const { id } = await db

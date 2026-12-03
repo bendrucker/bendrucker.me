@@ -119,7 +119,7 @@ export const onRequest = sequence(cache, markdown);
 
 function addVary(headers: Headers, value: string): void {
   const existing = headers.get("Vary");
-  if (!existing) {
+  if (existing === null || existing === "") {
     headers.set("Vary", value);
     return;
   }

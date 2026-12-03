@@ -13,12 +13,12 @@ export function createRepoActivity(
   return {
     name: repository.name,
     owner: repository.owner.login,
-    description: repository.description || "",
+    description: repository.description ?? "",
     url: repository.url,
     primaryLanguage: repository.primaryLanguage
       ? {
           name: repository.primaryLanguage.name,
-          color: repository.primaryLanguage.color || "",
+          color: repository.primaryLanguage.color ?? "",
         }
       : null,
     stargazerCount: repository.stargazerCount,
@@ -41,11 +41,12 @@ function getOrCreateRepo(
 ): RepoActivity {
   const repoKey = `${repository.owner.login}/${repository.name}`;
 
-  if (!repoMap.has(repoKey)) {
-    repoMap.set(repoKey, createRepoActivity(repository, initialActivity));
-  }
+  const existing = repoMap.get(repoKey);
+  if (existing) return existing;
 
-  return repoMap.get(repoKey)!;
+  const created = createRepoActivity(repository, initialActivity);
+  repoMap.set(repoKey, created);
+  return created;
 }
 
 // Issue counts come from the search below rather than from
@@ -66,20 +67,18 @@ export function aggregateActivityByRepository(
 ): RepoActivity[] {
   const repoMap = new Map<string, RepoActivity>();
 
-  contributions.commitContributionsByRepository.forEach((repoContrib) => {
-    if (repoContrib.repository.isFork) return;
+  for (const repoContrib of contributions.commitContributionsByRepository) {
+    if (repoContrib.repository.isFork) continue;
 
-    if (repoContrib.contributions.totalCount === 0) return;
+    if (repoContrib.contributions.totalCount === 0) continue;
 
     let lastCommitDate = new Date(0);
-    repoContrib.contributions.nodes?.forEach((node) => {
-      if (node) {
-        const nodeDate = new Date(node.occurredAt);
-        if (nodeDate > lastCommitDate) {
-          lastCommitDate = nodeDate;
-        }
+    for (const node of repoContrib.contributions.nodes) {
+      const nodeDate = new Date(node.occurredAt);
+      if (nodeDate > lastCommitDate) {
+        lastCommitDate = nodeDate;
       }
-    });
+    }
 
     const repo = getOrCreateRepo(
       repoMap,
@@ -90,79 +89,66 @@ export function aggregateActivityByRepository(
     if (lastCommitDate > repo.lastActivity) {
       repo.lastActivity = lastCommitDate;
     }
-  });
+  }
 
-  contributions.pullRequestContributionsByRepository.forEach((repoContrib) => {
-    if (repoContrib.repository.isFork) return;
+  for (const repoContrib of contributions.pullRequestContributionsByRepository) {
+    if (repoContrib.repository.isFork) continue;
 
-    if (!repoContrib.contributions.nodes?.length) return;
+    const { nodes } = repoContrib.contributions;
+    if (nodes.length === 0) continue;
 
     const repo = getOrCreateRepo(repoMap, repoContrib.repository);
-    repo.activitySummary.prCount += repoContrib.contributions.nodes.filter(
-      (n) => n !== null,
-    ).length;
+    repo.activitySummary.prCount += nodes.length;
 
-    const hasMergedPRs = repoContrib.contributions.nodes.some(
-      (contrib) => contrib?.pullRequest.merged,
-    );
-    if (hasMergedPRs) {
+    if (nodes.some((contrib) => contrib.pullRequest.merged)) {
       repo.activitySummary.hasMergedPRs = true;
     }
 
-    repoContrib.contributions.nodes.forEach((contrib) => {
-      if (contrib) {
-        const contributionDate = new Date(
-          (contrib.pullRequest.merged && contrib.pullRequest.mergedAt) ||
-            contrib.occurredAt,
-        );
-        if (contributionDate > repo.lastActivity) {
-          repo.lastActivity = contributionDate;
-        }
+    for (const contrib of nodes) {
+      const contributionDate = new Date(
+        contrib.pullRequest.merged && contrib.pullRequest.mergedAt !== null
+          ? contrib.pullRequest.mergedAt
+          : contrib.occurredAt,
+      );
+      if (contributionDate > repo.lastActivity) {
+        repo.lastActivity = contributionDate;
       }
-    });
-  });
+    }
+  }
 
-  contributions.pullRequestReviewContributionsByRepository.forEach(
-    (repoContrib) => {
-      if (repoContrib.repository.isFork) return;
+  for (const repoContrib of contributions.pullRequestReviewContributionsByRepository) {
+    if (repoContrib.repository.isFork) continue;
 
-      const validReviews =
-        repoContrib.contributions.nodes?.filter(
-          (contrib) =>
-            contrib &&
-            contrib.pullRequest.author?.login !== username &&
-            contrib.pullRequest.author?.__typename !== "Bot",
-        ) || [];
+    const validReviews = repoContrib.contributions.nodes.filter(
+      (contrib) =>
+        contrib.pullRequest.author?.login !== username &&
+        contrib.pullRequest.author?.__typename !== "Bot",
+    );
 
-      if (validReviews.length === 0) return;
+    if (validReviews.length === 0) continue;
 
-      const repo = getOrCreateRepo(repoMap, repoContrib.repository);
-      repo.activitySummary.reviewCount += validReviews.length;
+    const repo = getOrCreateRepo(repoMap, repoContrib.repository);
+    repo.activitySummary.reviewCount += validReviews.length;
 
-      validReviews.forEach((contrib) => {
-        if (contrib) {
-          const contributionDate = new Date(contrib.occurredAt);
-          if (contributionDate > repo.lastActivity) {
-            repo.lastActivity = contributionDate;
-          }
-        }
-      });
-    },
-  );
+    for (const contrib of validReviews) {
+      const contributionDate = new Date(contrib.occurredAt);
+      if (contributionDate > repo.lastActivity) {
+        repo.lastActivity = contributionDate;
+      }
+    }
+  }
 
-  contributions.repositoryContributions.nodes?.forEach((contribution) => {
-    if (!contribution) return;
-
-    if (contribution.repository.isFork) return;
+  for (const contribution of contributions.repositoryContributions.nodes) {
+    if (contribution.repository.isFork) continue;
 
     const contributionDate = new Date(contribution.occurredAt);
     getOrCreateRepo(repoMap, contribution.repository, contributionDate);
-  });
+  }
 
-  issueNodes.forEach((node) => {
+  for (const node of issueNodes) {
     const issueDate = new Date(node.createdAt);
 
-    if (node.repository.isFork) return;
+    if (node.repository.isFork) continue;
 
     const repo = getOrCreateRepo(repoMap, node.repository, issueDate);
     repo.activitySummary.issueCount++;
@@ -170,17 +156,17 @@ export function aggregateActivityByRepository(
     if (issueDate > repo.lastActivity) {
       repo.lastActivity = issueDate;
     }
-  });
+  }
 
-  if (username) {
-    mergedPRNodes.forEach((node) => {
-      if (!node.merged || node.mergedBy?.login !== username) return;
+  if (username !== undefined && username !== "") {
+    for (const node of mergedPRNodes) {
+      if (!node.merged || node.mergedBy?.login !== username) continue;
 
-      if (node.author?.login === username) return;
+      if (node.author?.login === username) continue;
 
-      if (node.repository.isFork) return;
+      if (node.repository.isFork) continue;
 
-      if (node.repository.owner.login !== username) return;
+      if (node.repository.owner.login !== username) continue;
 
       const prDate = new Date(node.createdAt);
       const repo = getOrCreateRepo(repoMap, node.repository, prDate);
@@ -190,10 +176,10 @@ export function aggregateActivityByRepository(
       if (prDate > repo.lastActivity) {
         repo.lastActivity = prDate;
       }
-    });
+    }
   }
 
-  return Array.from(repoMap.values())
+  return [...repoMap.values()]
     .filter((repo) => {
       const hasOnlyCommits =
         repo.activitySummary.prCount === 0 &&

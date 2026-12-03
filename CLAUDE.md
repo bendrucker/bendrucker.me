@@ -39,15 +39,24 @@ over a real database when reproducing a data bug.
 
 `lint` is the tight local loop. `lint:types` runs that same rule set with a type
 checker attached, several seconds rather than a fraction of one, so CI runs it
-in place of `lint` rather than after it.
+in place of `lint` rather than after it. A fresh checkout lacks the types it
+reads, so `prelint:types` builds the workspace packages and runs `astro sync`
+first. Without them every import of `@workspace/*` or `astro:content` reads as
+an error type and the `no-unsafe-*` rules fire on all of it.
 
-Nine rules need the type checker. `typescript/no-unsafe-type-assertion` is the
-one that shapes how code gets written: data arriving from KV, a GraphQL
-response, or a file is parsed with a zod schema and typed from it via `z.infer`,
-rather than asserted with `as`. `no-floating-promises`, `no-misused-promises`,
-`promise-function-async`, `return-await`, `prefer-promise-reject-errors`,
-`no-implied-eval`, `restrict-template-expressions`, and
-`no-unnecessary-type-assertion` catch what their names say.
+`.oxlintrc.json` extends the `base.json` and `typescript.json` presets from
+`@bendrucker/oxlint-config`, which turn on the correctness, suspicious,
+pedantic, and perf categories plus a set of style rules. The file holds only
+what this repository adds or turns back off, each with its reason. A change
+that would suit every project belongs in the presets instead.
+
+Two type-aware rules shape how code gets written. `no-unsafe-type-assertion`:
+data arriving from KV, a GraphQL response, or a file is parsed with a zod schema
+and typed from it via `z.infer`, rather than asserted with `as`.
+`strict-boolean-expressions`: a string or number is compared (`!== ""`,
+`=== 0`, `!== undefined`) rather than tested for truthiness, while a nullable
+object can still be tested directly. The type-aware rules are off for `.js`
+files, which sit outside the TypeScript program with no `allowJs`.
 
 `noUncheckedIndexedAccess` is on, so `items[i]` is `T | undefined`. Source
 narrows it with a check, `.at()`, or a destructuring default; tests assert it
@@ -55,7 +64,7 @@ with `!`, which `no-unnecessary-type-assertion` flags once it is no longer
 needed.
 
 tsgolint reads only `.ts`, so `lint:types` also runs ESLint with
-typescript-eslint's copies of the same nine rules over `.vue` script blocks and
+typescript-eslint's copies of nine of those rules over `.vue` script blocks and
 `.astro` files, gated on `ESLINT_TYPE_AWARE` because building those TypeScript
 programs takes ESLint from about two seconds to about fifteen. A `.vue`
 `<template>` is still outside the type checker, so a cast in an event handler

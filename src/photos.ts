@@ -85,7 +85,7 @@ export function routablePhotoRequest(request: Request): Request {
 
 /** What a photo response reads off a stored object. */
 export interface PhotoObject {
-  body: ReadableStream;
+  body: ReadableStream<Uint8Array>;
   size: number;
   httpEtag: string;
   httpMetadata?: { contentType?: string };
@@ -179,7 +179,7 @@ export interface Square {
   contentType: string;
 }
 
-export type Cut = (body: ReadableStream) => Promise<Square | null>;
+export type Cut = (body: ReadableStream<Uint8Array>) => Promise<Square | null>;
 
 /**
  * The 48px square a card shows, cut from the photo, or from a video's first

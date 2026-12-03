@@ -36,8 +36,14 @@ export interface RepresentationSection {
 export async function listRepresentations(): Promise<RepresentationSection[]> {
   const sections: RepresentationSection[] = [];
 
-  for (const representation of REPRESENTATIONS) {
-    const entries = await representation.list();
+  const listed = await Promise.all(
+    REPRESENTATIONS.map(async (representation) => ({
+      representation,
+      entries: await representation.list(),
+    })),
+  );
+
+  for (const { representation, entries } of listed) {
     if (entries.length === 0) continue;
 
     const section = sections.find((s) => s.title === representation.section);

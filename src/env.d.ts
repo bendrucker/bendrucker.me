@@ -21,9 +21,9 @@ declare namespace Cloudflare {
   }
 }
 
-type ENV = {
+interface ENV {
   ASSETS: Fetcher;
-};
+}
 
 type Runtime = import("@astrojs/cloudflare").Runtime<ENV>;
 

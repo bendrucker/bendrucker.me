@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import type { Cut } from "@/photos";
 import {
+  type Cut,
   isPhotoKey,
   PHOTO_CACHE,
   serveThumbnail,

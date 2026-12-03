@@ -36,7 +36,7 @@ export const BASEMAP_VERSION = 2;
 export function routeHash(route: string): string {
   let hash = 0x811c9dc5;
   for (const char of `${BASEMAP_VERSION}:${route}`) {
-    hash ^= char.charCodeAt(0);
+    hash ^= char.codePointAt(0) ?? 0;
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0).toString(36);

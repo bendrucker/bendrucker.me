@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ZodError } from "zod";
 import { contributionsResponse, issueSearchPage } from "./schema";
 
 const repository = {
@@ -12,7 +13,9 @@ const repository = {
   primaryLanguage: null,
 };
 
-function page(nodes: unknown[], pageInfo: unknown = { hasNextPage: false }) {
+const LAST_PAGE = { hasNextPage: false };
+
+function page(nodes: unknown[], pageInfo: unknown = LAST_PAGE) {
   return {
     search: {
       pageInfo,
@@ -53,7 +56,7 @@ describe("issueSearchPage", () => {
   it("rejects an issue with no __typename", () => {
     const nodes = [{ createdAt: issue.createdAt, repository }];
 
-    expect(() => issueSearchPage.parse(page(nodes))).toThrow();
+    expect(() => issueSearchPage.parse(page(nodes))).toThrow(ZodError);
   });
 
   it("keeps the cursor a further page is reached by", () => {
@@ -67,14 +70,14 @@ describe("issueSearchPage", () => {
   it("rejects a further page with no cursor", () => {
     const info = { hasNextPage: true, endCursor: null };
 
-    expect(() => issueSearchPage.parse(page([], info))).toThrow();
+    expect(() => issueSearchPage.parse(page([], info))).toThrow(ZodError);
   });
 
   it("rejects an issue whose repository lost a field", () => {
     const { name: _name, ...rest } = repository;
     const nodes = [{ ...issue, repository: rest }];
 
-    expect(() => issueSearchPage.parse(page(nodes))).toThrow();
+    expect(() => issueSearchPage.parse(page(nodes))).toThrow(ZodError);
   });
 });
 
@@ -119,6 +122,6 @@ describe("contributionsResponse", () => {
       rateLimit: null,
     };
 
-    expect(() => contributionsResponse.parse(response)).toThrow();
+    expect(() => contributionsResponse.parse(response)).toThrow(ZodError);
   });
 });

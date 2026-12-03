@@ -71,29 +71,41 @@ export function findClimbs(profile: number[], route: Coordinate[]): Climb[] {
   const spans = climbSpans(profile).filter((span) => span.gain >= MIN_CLIMB_M);
   if (spans.length === 0) return [];
 
-  const cumulative = [0];
-  for (let index = 1; index < route.length; index++) {
-    cumulative.push(
-      cumulative[index - 1]! + haversineMiles(route[index - 1]!, route[index]!),
-    );
+  const stations: Station[] = [];
+  let distance = 0;
+  let previous: Coordinate | undefined;
+  for (const point of route) {
+    if (previous !== undefined) distance += haversineMiles(previous, point);
+    stations.push({ point, distance });
+    previous = point;
   }
-  const total = cumulative.at(-1)!;
 
-  return spans.map((span) => {
-    const reach = (span.end / (profile.length - 1)) * total;
-    const index = nearestIndex(cumulative, reach);
-    return {
-      gainM: span.gain,
-      summit: route[index]!,
-    };
+  return spans.flatMap((span) => {
+    const reach = (span.end / (profile.length - 1)) * distance;
+    const station = nearestStation(stations, reach);
+    return station === undefined
+      ? []
+      : [{ gainM: span.gain, summit: station.point }];
   });
 }
 
-function nearestIndex(values: number[], target: number): number {
-  let best = 0;
-  for (let index = 1; index < values.length; index++) {
-    if (Math.abs(values[index]! - target) < Math.abs(values[best]! - target)) {
-      best = index;
+/** A route point and the miles ridden to reach it. */
+interface Station {
+  point: Coordinate;
+  distance: number;
+}
+
+function nearestStation(
+  stations: readonly Station[],
+  target: number,
+): Station | undefined {
+  let best: Station | undefined;
+  for (const station of stations) {
+    if (
+      best === undefined ||
+      Math.abs(station.distance - target) < Math.abs(best.distance - target)
+    ) {
+      best = station;
     }
   }
   return best;

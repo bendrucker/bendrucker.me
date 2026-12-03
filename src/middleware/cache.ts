@@ -96,7 +96,7 @@ export function notModifiedSince(
   ifModifiedSince: string | null,
   lastModified: Date,
 ): boolean {
-  if (!ifModifiedSince) return false;
+  if (ifModifiedSince === null || ifModifiedSince === "") return false;
   const since = Date.parse(ifModifiedSince);
   if (Number.isNaN(since)) return false;
   return since >= Math.floor(lastModified.getTime() / 1000) * 1000;
@@ -112,7 +112,7 @@ export function notModifiedSince(
 export const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 export function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
-  if (!ifNoneMatch) return false;
+  if (ifNoneMatch === null || ifNoneMatch === "") return false;
 
   const header = ifNoneMatch.trim();
   if (header === "*") return true;

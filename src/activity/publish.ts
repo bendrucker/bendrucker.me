@@ -344,13 +344,10 @@ function describe(error: z.ZodError, label: string): string {
     return `${label} is invalid`;
   }
   const path = issue.path
-    .map((segment, index) =>
-      typeof segment === "number"
-        ? `[${segment}]`
-        : index === 0
-          ? String(segment)
-          : `.${String(segment)}`,
-    )
+    .map((segment, index) => {
+      if (typeof segment === "number") return `[${segment}]`;
+      return index === 0 ? String(segment) : `.${String(segment)}`;
+    })
     .join("");
   return `${path === "" ? label : path}: ${issue.message}`;
 }

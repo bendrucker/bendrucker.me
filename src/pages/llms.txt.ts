@@ -12,9 +12,9 @@ export const GET: APIRoute = async ({ site }) => {
     for (const { path, title, description } of section.entries) {
       const url = new URL(`${path}.md`, site);
       lines.push(
-        description
-          ? `- [${title}](${url}): ${description}`
-          : `- [${title}](${url})`,
+        description === undefined || description === ""
+          ? `- [${title}](${url})`
+          : `- [${title}](${url}): ${description}`,
       );
     }
   }

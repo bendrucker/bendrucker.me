@@ -35,8 +35,13 @@ export function hstProps(control: StoryControl): Record<string, unknown> {
       return { options: control.options };
     case "slider":
       return { min: control.min, max: control.max, step: control.step };
-    default:
+    case "checkbox":
+    case "text":
       return {};
+    default: {
+      const _exhaustive: never = control;
+      throw new Error(`Unhandled control: ${JSON.stringify(_exhaustive)}`);
+    }
   }
 }
 

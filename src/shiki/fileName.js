@@ -29,7 +29,7 @@ export const transformerFileName = ({
     for (const item of raw) {
       const [key, value] = item.split("=");
       if (!key || !value) continue;
-      metaMap.set(key, value.replace(/["'`]/g, ""));
+      metaMap.set(key, value.replaceAll(/["'`]/g, ""));
     }
 
     const file = metaMap.get("file");

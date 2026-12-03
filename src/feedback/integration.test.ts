@@ -20,7 +20,7 @@ const title = "Ride";
 
 function setup(command: "dev" | "build") {
   const { configure, sourceTransform } = feedback();
-  const injectScript = vi.fn();
+  const injectScript = vi.fn<(stage: "page", content: string) => void>();
   configure({ command, root, injectScript });
   return { sourceTransform, injectScript };
 }

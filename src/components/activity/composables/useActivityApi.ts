@@ -16,12 +16,21 @@ export function debounce<A extends unknown[]>(
   };
 }
 
+export interface ActivityApi {
+  state: ActivityState;
+  fetchRepos: () => Promise<void>;
+  resetAndFetch: () => Promise<void>;
+  fetchLanguages: () => Promise<void>;
+  fetchYears: () => Promise<void>;
+  prefetchNext: () => void;
+}
+
 export function useActivityApi(
   initialRepos: Repo[],
   initialTotal: number,
   initialHasMore: boolean,
   initialCursor: string | null,
-) {
+): ActivityApi {
   const state = reactive<ActivityState>({
     repos: [...initialRepos],
     cursor: initialCursor,
@@ -130,7 +139,7 @@ export function useActivityApi(
   }
 
   function prefetchNext() {
-    if (!state.hasMore || !state.cursor) return;
+    if (!state.hasMore || state.cursor === null || state.cursor === "") return;
     const cursor = state.cursor;
     const schedule =
       typeof requestIdleCallback === "function"
@@ -178,8 +187,7 @@ export function useActivityApi(
   watch(
     () => ({ ...state.filters }),
     (newVal, oldVal) => {
-      const searchChanged = oldVal && newVal.search !== oldVal.search;
-      if (!searchChanged) refresh();
+      if (newVal.search === oldVal.search) refresh();
     },
     { deep: true },
   );

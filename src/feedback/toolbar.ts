@@ -20,6 +20,9 @@ const root = createRoot(host);
 // once on its own too. Moving a host that is already attached would close the
 // toolbar's popover, so it is only appended when the swap removed it.
 function mount(): void {
+  // workers-types declares an HTMLRewriter `Element.append` that takes only
+  // strings and streams, and it merges with the DOM's.
+  // oxlint-disable-next-line unicorn/prefer-dom-node-append
   if (!host.isConnected) document.body.appendChild(host);
   root.render(
     createElement(Toolbar, {

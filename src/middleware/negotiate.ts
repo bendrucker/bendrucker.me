@@ -4,17 +4,24 @@ export function prefersMarkdown(request: Request): boolean {
   return negotiate(request.headers.get("accept"), PRODUCES) === "text/markdown";
 }
 
-type AcceptEntry = {
+interface AcceptEntry {
   type: string;
   subtype: string;
   q: number;
   specificity: 0 | 1 | 2;
-};
+}
 
 function parseEntry(part: string): AcceptEntry | null {
   const [mediaRange = "", ...paramParts] = part.split(";").map((s) => s.trim());
   const [type, subtype] = mediaRange.toLowerCase().split("/");
-  if (!type || !subtype) return null;
+  if (
+    type === undefined ||
+    type === "" ||
+    subtype === undefined ||
+    subtype === ""
+  ) {
+    return null;
+  }
 
   let q = 1;
   for (const param of paramParts) {
@@ -26,10 +33,26 @@ function parseEntry(part: string): AcceptEntry | null {
     }
   }
 
-  const specificity =
-    type === "*" && subtype === "*" ? 0 : subtype === "*" ? 1 : 2;
+  let specificity: AcceptEntry["specificity"] = 2;
+  if (subtype === "*") specificity = type === "*" ? 0 : 1;
 
   return { type, subtype, q, specificity };
+}
+
+// The entry that governs a candidate: the most specific range, then the
+// highest q among equally specific ones, first listed on a tie.
+function moreSpecific(entries: AcceptEntry[]): AcceptEntry | undefined {
+  let best: AcceptEntry | undefined;
+  for (const entry of entries) {
+    if (
+      best === undefined ||
+      entry.specificity > best.specificity ||
+      (entry.specificity === best.specificity && entry.q > best.q)
+    ) {
+      best = entry;
+    }
+  }
+  return best;
 }
 
 function parseAccept(header: string): AcceptEntry[] {
@@ -53,24 +76,26 @@ export function negotiate(
   produces: readonly string[],
 ): string | null {
   if (produces.length === 0) return null;
-  if (!acceptHeader || acceptHeader.trim() === "") return produces[0] ?? null;
+  if (acceptHeader === null || acceptHeader.trim() === "") {
+    return produces[0] ?? null;
+  }
 
   const entries = parseAccept(acceptHeader);
   if (entries.length === 0) return produces[0] ?? null;
 
-  type Best = { candidate: string; q: number; index: number };
+  interface Best {
+    candidate: string;
+    q: number;
+    index: number;
+  }
   let best: Best | null = null;
 
   for (const [index, candidate] of produces.entries()) {
     const matching = entries.filter((e) => matches(candidate, e));
     if (matching.length === 0) continue;
 
-    const mostSpecific = matching.reduce((a, b) => {
-      if (b.specificity > a.specificity) return b;
-      if (b.specificity < a.specificity) return a;
-      return b.q > a.q ? b : a;
-    });
-    if (mostSpecific.q === 0) continue;
+    const mostSpecific = moreSpecific(matching);
+    if (mostSpecific === undefined || mostSpecific.q === 0) continue;
 
     if (
       best === null ||

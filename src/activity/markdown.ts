@@ -5,15 +5,16 @@ export function formatReposMarkdown(
   total: number,
   options?: { year?: number },
 ): string {
-  const title = options?.year
-    ? `# Code Activity: ${options.year}`
-    : "# Code Activity";
+  const title =
+    options?.year === undefined
+      ? "# Code Activity"
+      : `# Code Activity: ${options.year}`;
 
   const lines = [title, "", `${total} repositories.`];
 
   for (const repo of repos) {
     lines.push("", `## ${repo.owner}/${repo.name}`);
-    if (repo.description) {
+    if (repo.description !== "") {
       lines.push("", repo.description);
     }
     lines.push("");

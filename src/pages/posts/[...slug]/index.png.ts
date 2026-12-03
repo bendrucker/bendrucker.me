@@ -11,7 +11,9 @@ export async function getStaticPaths() {
   }
 
   const entries = await getCollection("blog");
-  const posts = entries.filter(({ data }) => !data.draft && !data.ogImage);
+  const posts = entries.filter(
+    ({ data }) => data.draft !== true && data.ogImage === undefined,
+  );
 
   return posts.map((post) => ({
     params: { slug: post.id },

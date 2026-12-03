@@ -60,7 +60,7 @@ export function formatCommuteTotals(
 export function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.round((seconds % 3600) / 60);
-  if (!hours) return `${minutes} min`;
+  if (hours === 0) return `${minutes} min`;
   return `${hours}:${String(minutes).padStart(2, "0")}`;
 }
 
@@ -70,7 +70,7 @@ export function formatClock(seconds: number): string {
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = Math.round(seconds % 60);
   const paddedSeconds = String(secs).padStart(2, "0");
-  if (!hours) return `${minutes}:${paddedSeconds}`;
+  if (hours === 0) return `${minutes}:${paddedSeconds}`;
   return `${hours}:${String(minutes).padStart(2, "0")}:${paddedSeconds}`;
 }
 

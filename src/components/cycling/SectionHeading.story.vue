@@ -3,11 +3,11 @@ import type { StoryControlSet } from "@/stories/controls";
 import PanelControls from "@/stories/PanelControls.vue";
 import PreviewControls from "@/stories/PreviewControls.vue";
 import { julyMonth, rankedLists } from "./fixtures";
-import * as format from "./format";
+import { formatMonthSummary } from "./format";
 import SectionHeading from "./SectionHeading.vue";
 import { iconNames } from "@/activity/types";
 
-const monthSummary = format.formatMonthSummary(julyMonth, "imperial");
+const monthSummary = formatMonthSummary(julyMonth, "imperial");
 
 const iconOptions = {
   "": "no icon",

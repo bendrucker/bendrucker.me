@@ -2,17 +2,20 @@ import type { CollectionEntry } from "astro:content";
 import kebabcase from "lodash.kebabcase";
 import { getSortedPosts, postFilter } from "./posts";
 
-export const getPostsByTag = (posts: CollectionEntry<"blog">[], tag: string) =>
+export const getPostsByTag = (
+  posts: CollectionEntry<"blog">[],
+  tag: string,
+): CollectionEntry<"blog">[] =>
   getSortedPosts(
     posts.filter((post) => post.data.tags.map(kebabcase).includes(tag)),
   );
 
-type Tag = {
+interface Tag {
   tag: string;
   tagName: string;
-};
+}
 
-export const getUniqueTags = (posts: CollectionEntry<"blog">[]) =>
+export const getUniqueTags = (posts: CollectionEntry<"blog">[]): Tag[] =>
   posts
     .filter((post) => postFilter(post))
     .flatMap((post) => post.data.tags)
