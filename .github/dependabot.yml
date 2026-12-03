@@ -15,6 +15,11 @@ updates:
         patterns:
           - "oxlint"
           - "eslint-plugin-oxlint"
+    ignore:
+      # TypeScript 7 ships no JS compiler API, which @astrojs/check and
+      # typescript-eslint both require.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
