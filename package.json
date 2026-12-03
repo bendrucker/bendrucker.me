@@ -32,10 +32,10 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.8",
-    "@astrojs/markdown-remark": "7.3.9",
+    "@astrojs/cloudflare": "14.4.9",
+    "@astrojs/markdown-remark": "7.3.10",
     "@astrojs/rss": "4.0.19",
-    "@astrojs/sitemap": "3.7.5",
+    "@astrojs/sitemap": "3.7.6",
     "@astrojs/vue": "7.1.6",
     "@cf-wasm/resvg": "^0.4.0",
     "@cf-wasm/satori": "^0.4.2",
@@ -44,7 +44,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.5",
     "@vueuse/core": "^15.0.0",
-    "astro": "7.4.12",
+    "astro": "7.4.13",
     "cheap-ruler": "^4.1.1",
     "culori": "^4.0.2",
     "date-fns": "^4.4.0",
