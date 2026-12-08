@@ -44,7 +44,7 @@
     "@mapbox/vector-tile": "^3.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.6",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "astro": "7.4.13",
     "cheap-ruler": "^4.1.1",
     "culori": "^4.0.2",
