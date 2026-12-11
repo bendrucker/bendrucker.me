@@ -3,12 +3,21 @@
 import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { fetchActivity } from "../src/activity/github";
 import { logger } from "@workspace/logger";
 import { importActivity } from "./d1";
 
 async function main() {
   const startTime = Date.now();
+  // `--database` writes a remote database other than production's, such as
+  // a pull request's preview (`bendrucker-activity-pr-<n>`).
+  const { values } = parseArgs({
+    options: {
+      remote: { type: "boolean", default: false },
+      database: { type: "string" },
+    },
+  });
 
   try {
     logger.info("Getting GitHub token from gh CLI");
@@ -30,7 +39,12 @@ async function main() {
     const outputPath = join(process.cwd(), "tmp", "github-activity.json");
     writeFileSync(outputPath, JSON.stringify(activityData, null, 2));
 
-    await importActivity(activityData, process.argv.includes("--remote"));
+    await importActivity(
+      activityData,
+      values.remote || values.database !== undefined,
+      token,
+      values.database,
+    );
 
     const duration = Date.now() - startTime;
     logger.info(
