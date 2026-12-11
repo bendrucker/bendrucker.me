@@ -48,9 +48,17 @@ import type {
 export type FeedRow = Selectable<ActivityFeedTable>;
 
 /** Every column but the track: what the totals and ranked lists read. */
+// The description and ride stats are stored ahead of any page that shows them.
 export type RideRow = Omit<
   FeedRow,
-  "polyline" | "elevationProfile" | "photoKeys"
+  | "polyline"
+  | "elevationProfile"
+  | "photoKeys"
+  | "description"
+  | "normalizedWatts"
+  | "averageHeartRate"
+  | "temperatureLowC"
+  | "temperatureHighC"
 >;
 
 /** The track columns, read only for the rides the page draws a card for. */

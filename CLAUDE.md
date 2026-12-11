@@ -410,6 +410,17 @@ list. activity-hub backfills the field through `updateActivity` once this site
 deploys. A change that needs the whole payload rebuilt still goes through a
 version bump of activity-hub's publish schema, which replays every activity.
 
+## GitHub Backfill
+
+The hourly cron reads only the current year, plus the authored pull requests
+and issues it names and every one still stored open. `npm run backfill:github`
+reads every year since 2008 through `gh auth token` and imports the
+repositories and their authored pull requests and issues, with `-- --remote`
+for production D1. Run it once against production after migration 0008 reaches
+it. Past years are cached in `tmp/backfill/<year>.json`, and a year cached
+without pull request and issue ids is fetched again rather than imported empty.
+The current year is always fetched.
+
 ## Theme
 
 CSS vars in `global.css` → Tailwind: `bg-background`, `text-foreground`, `bg-accent`, `text-accent`, `bg-muted`, `text-muted`, `border-border`. Dark mode via `data-theme="dark"` / `dark:` prefix. No `skin-*` classes.
