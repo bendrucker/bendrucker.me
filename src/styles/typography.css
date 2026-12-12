@@ -96,7 +96,7 @@
      set in the system sans. Headings, code and the page around it stay in the
      site's mono. */
   .post-prose {
-    @apply max-w-none font-sans text-[1.0625rem] leading-[1.7];
+    @apply font-sans text-[1.0625rem] leading-[1.7];
 
     h2,
     h3,

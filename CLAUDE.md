@@ -220,7 +220,10 @@ A description is optional so a short post costs only a title. `postSummary` in
 one: the meta and Open Graph tags, RSS, the archive cards, and `llms.txt`.
 
 A post's body is set in the system sans and everything around it in the site's
-mono, through `.post-prose` in `typography.css`. Reading time leaves fenced
+mono, through `.post-prose` in `typography.css`. A post keeps the default
+header every page but home uses, and its text holds to a 40rem measure inside
+that header's column. A header that changed between pages would crossfade two
+different bars on every client-side navigation. Reading time leaves fenced
 code out, so a post that is mostly a listing doesn't read as long.
 
 ## Ride Media
