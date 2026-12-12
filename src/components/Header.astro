@@ -39,7 +39,17 @@ const isActive = (path: string) => {
   {variant === "home" ? (
     <div>
       <div class="mx-auto flex max-w-home items-center justify-between sm:px-5 sm:py-5.5">
-        <nav class="hidden gap-6 sm:flex">
+        {currentPath !== "/" && (
+          <a href="/" class="px-5 py-5 font-semibold hover:text-accent sm:p-0">
+            {SITE.title}
+          </a>
+        )}
+        <nav
+          class:list={[
+            "hidden gap-6 sm:flex",
+            { "ms-auto me-6": currentPath !== "/" },
+          ]}
+        >
           <a href="/about" class="hover:text-accent">
             About
           </a>

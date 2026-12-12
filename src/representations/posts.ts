@@ -1,5 +1,6 @@
 import { getCollection } from "astro:content";
 import { getSortedPosts, postFilter } from "@/blog/posts";
+import { postSummary } from "@/blog/summary";
 import type { Representation } from "./types";
 
 export const posts: Representation = {
@@ -22,7 +23,7 @@ export const posts: Representation = {
       // `/llms.txt` appends `.md` to this, so it carries no trailing slash.
       path: `/posts/${post.id}`,
       title: post.data.title,
-      description: post.data.description,
+      description: postSummary(post),
     }));
   },
 };

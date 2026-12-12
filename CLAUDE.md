@@ -5,7 +5,7 @@ Personal website/blog: Astro → Cloudflare Workers. TailwindCSS v4, Vue, npm wo
 ## Structure
 
 - `src/config.ts` — `SITE` constant (metadata, feature flags)
-- `src/content/blog/*.md` — posts (frontmatter: `title`, `publishDate` required; `subtitle`, `categories`, `series` optional)
+- `src/content/blog/*.md` — posts (frontmatter: `title`, `pubDatetime` required; `description`, `tags`, `modDatetime`, `ogImage` optional)
 - `src/pages/` — routes: `posts/`, `activity/code.astro`, `activity/cycling.astro`, `tags/`, `archives/`, `about.md`, `rss.xml.ts`, `og.png.ts`, `map/`
 - `src/map/` — vector basemap rendering for the route cards
 - `src/layouts/` — `Layout`, `PostDetails`, `AboutLayout`, `Main`
@@ -206,6 +206,22 @@ takes effect once it reaches `main`.
 The Agentation toolbar lets the user comment on an element in the browser, and the `agentation` server in `.mcp.json` delivers each comment to Claude. `.claude/skills/feedback/SKILL.md` runs the hands-free loop. The toolbar renders under `astro dev`, and under `dev:worker` when started as `AGENTATION=1 npm run dev:worker`. `src/feedback/integration.ts` gates both on the Astro command, so a production build doesn't include either.
 
 Agentation finds source files only through React's fiber tree. In its place, a Vue template transform stamps every element with `data-source="<file>.vue:<line>"`, which the toolbar captures into each comment's `attributes`. Markup from an `.astro` file carries no attribute and is identified by selector and text alone.
+
+## Writing
+
+`npm run new-post -- <slug>` starts `src/content/blog/<slug>.md` dated now,
+with a title made from the slug unless `--title` gives one. A post lives on a
+branch until it is ready, and its pull request's `pr-<number>` Worker Preview
+is where it is read first. `--draft` prefixes the file with `_`, which the
+collection's glob leaves out of every build, previews included.
+
+A description is optional so a short post costs only a title. `postSummary` in
+`src/blog/summary.ts` falls back to the opening paragraph for every reader of
+one: the meta and Open Graph tags, RSS, the archive cards, and `llms.txt`.
+
+A post's body is set in the system sans and everything around it in the site's
+mono, through `.post-prose` in `typography.css`. Reading time leaves fenced
+code out, so a post that is mostly a listing doesn't read as long.
 
 ## Ride Media
 
