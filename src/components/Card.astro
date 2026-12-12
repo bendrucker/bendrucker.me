@@ -2,15 +2,17 @@
 import kebabcase from "lodash.kebabcase";
 import type { CollectionEntry } from "astro:content";
 import { getPath } from "@/blog/path";
+import { postSummary } from "@/blog/summary";
 import Datetime from "./Datetime.astro";
 
 export interface Props extends CollectionEntry<"blog"> {
   variant?: "h2" | "h3";
 }
 
-const { variant = "h2", data, id } = Astro.props;
+const { variant = "h2", data, id, body } = Astro.props;
 
-const { title, description, pubDatetime, modDatetime, timezone } = data;
+const { title, pubDatetime, modDatetime, timezone } = data;
+const description = postSummary({ data, body });
 
 const headerProps = {
   style: { viewTransitionName: kebabcase(title) },

@@ -91,6 +91,20 @@
     }
   }
 
+  /* ===== Post pages =====
+     Long-form prose reads better in a proportional face, so a post's body is
+     set in the system sans. Headings, code and the page around it stay in the
+     site's mono. */
+  .post-prose {
+    @apply font-sans text-[1.0625rem] leading-[1.7];
+
+    h2,
+    h3,
+    h4 {
+      @apply font-mono font-semibold not-italic;
+    }
+  }
+
   /* ===== Code Blocks & Syntax Highlighting ===== */
   .astro-code {
     @apply flex border bg-(--shiki-light-bg) text-(--shiki-light) outline-border [&_span]:text-(--shiki-light);
