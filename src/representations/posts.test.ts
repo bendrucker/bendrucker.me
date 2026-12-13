@@ -34,13 +34,14 @@ describe("posts", () => {
     expect(await posts.render(context(""))).toBeNull();
   });
 
+  // The entry has no description, so its opening paragraph stands in.
   it("lists each published post once", async () => {
     const entries = await posts.list();
     expect(entries).toEqual([
       {
         path: "/posts/hello-world",
         title: "Hello, World",
-        description: undefined,
+        description: "The body of the post.",
       },
     ]);
   });

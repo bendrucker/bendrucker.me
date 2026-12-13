@@ -4,6 +4,7 @@ import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
 import { getPath } from "@/blog/path";
 import { getSortedPosts } from "@/blog/posts";
+import { postSummary } from "@/blog/summary";
 import { SITE } from "@/config";
 
 export async function GET() {
@@ -13,11 +14,11 @@ export async function GET() {
     title: SITE.title,
     description: SITE.desc,
     site: SITE.website,
-    items: sortedPosts.map(({ data, id }) => ({
-      link: getPath(id),
-      title: data.title,
-      description: data.description,
-      pubDate: new Date(data.modDatetime ?? data.pubDatetime),
+    items: sortedPosts.map((post) => ({
+      link: getPath(post.id),
+      title: post.data.title,
+      description: postSummary(post),
+      pubDate: new Date(post.data.modDatetime ?? post.data.pubDatetime),
     })),
   });
 }
