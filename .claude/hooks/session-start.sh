@@ -16,6 +16,12 @@ if [[ ! -f node_modules/.package-lock.json ]] ||
   npm ci --no-audit --no-fund
 fi
 
+# postinstall generates the Worker types, which a cached install skipped.
+if [[ ! -f worker-configuration.d.ts ]]; then
+  npm run types:generate --silent
+  npm run types:generate --workspaces --if-present --silent
+fi
+
 # Global, since the package ships 115MB of binaries CI doesn't need.
 agent_browser=0.39.1
 if [[ "$(agent-browser --version 2>/dev/null)" != "agent-browser ${agent_browser}" ]]; then

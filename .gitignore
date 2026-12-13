@@ -4,6 +4,7 @@ public/
 
 # generated types
 .astro/
+worker-configuration.d.ts
 
 # histoire story book output
 .histoire/

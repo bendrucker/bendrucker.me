@@ -32,7 +32,7 @@
     "new-post": "node --import tsx scripts/new-post.ts",
     "fetch-activity": "node --import tsx scripts/fetch-github-activity.ts",
     "generate:favicons": "node --import tsx scripts/generate-favicons.ts",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package && npm run types:generate --silent && npm run types:generate --workspaces --if-present --silent"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
