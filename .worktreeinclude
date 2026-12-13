@@ -4,3 +4,5 @@ node_modules/
 packages/*/dist/
 packages/*/tsconfig.tsbuildinfo
 .astro/
+worker-configuration.d.ts
+workers/*/worker-configuration.d.ts

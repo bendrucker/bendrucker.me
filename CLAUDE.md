@@ -486,23 +486,22 @@ in the script's `WORKERS` list, or its previews are never deleted.
 
 ### Generated Types
 
-Run `npx wrangler types` after changing any `wrangler.toml`. The `types` CI job
-regenerates types at the root and in each worker. On a pull request from a
-branch in this repository it commits and pushes any drift back to the branch,
-which is what keeps Dependabot's `wrangler` bumps mergeable without a local
-checkout. Elsewhere (pushes to `main`, pull requests from forks) it still fails
-on any diff, so commit regenerated `worker-configuration.d.ts` files whenever
-`wrangler` is bumped or a `wrangler.toml` changes.
+`worker-configuration.d.ts` at the root and in each worker is generated, not
+committed. `postinstall` runs `wrangler types` in each after `patch-package`,
+and `build` regenerates the root one, so run `npm run types:generate` only after
+editing a `wrangler.toml` without reinstalling.
 
-A push authenticated with `GITHUB_TOKEN` creates workflow runs that wait on
-approval, so the four required checks stay pending on the pushed commit until
-someone with write access approves them from the pull request page. That
-approval is the whole manual step, and it replaces the local checkout the job
-used to require.
+Committing them made every `wrangler` bump need a types commit on Dependabot's
+branch. Dependabot stops rebasing a branch carrying someone else's commit, so the
+next lockfile change on `main` left the bump conflicting until it was redone by
+hand. Untracked, a bump is Dependabot's own commit alone, and it rebases and
+auto-merges like any other. The cost is that a bump's type changes no longer
+show in its diff; `astro check`, `lint:types`, and the `types` job's `tsc` run
+against the regenerated file instead.
 
-Dependabot treats a branch carrying someone else's commit as manually edited and
-stops rebasing it on its own, so a bumped pull request that picks up a types
-commit needs `@dependabot rebase` if it later falls behind `main`.
+The `types` job installs, which generates the types, and type-checks the GitHub
+worker. It stays a job of its own because the ruleset on `main` requires a check
+by that name.
 
 ## Infrastructure
 
