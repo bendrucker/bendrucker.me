@@ -68,7 +68,9 @@ jobs:
         run: npm ci
 
       - name: Type-check the GitHub worker
-        run: npm run build --workspace=workers/github
+        run: |
+          npm run build:packages
+          npm run build --workspace=workers/github
 
   build:
     runs-on: ubuntu-latest
