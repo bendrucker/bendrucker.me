@@ -506,12 +506,15 @@ by that name.
 ## Infrastructure
 
 `terraform/` is a Terraform root holding the apex A record and the apex→www redirect
-ruleset. The `bendrucker-me` HCP Terraform workspace applies it on merge to
-`main`, so there is no local apply path. `terraform fmt`, `terraform validate`,
-and `terraform init -backend=false` all work locally.
+ruleset. `.github/workflows/terraform.yml` plans it on pull requests and applies
+it on merge to `main`, through bendrucker/infrastructure's reusable
+`terraform-run.yml`, with state in S3. There is no local apply path.
+`terraform fmt`, `terraform validate`, and `terraform init -backend=false` all
+work locally.
 
 Its Cloudflare token covers Zone Read, DNS Write, and Dynamic URL Redirects
 Write on the `bendrucker.me` zone. Account-scoped resources (Workers, R2, D1)
 need a wider token, minted in
 [bendrucker/infrastructure](https://github.com/bendrucker/infrastructure), which
-also defines the workspace and holds the zone and its other records.
+also creates the roles these runs assume and holds the zone and its other
+records.
