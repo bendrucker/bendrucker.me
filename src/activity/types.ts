@@ -86,6 +86,12 @@ export interface RideMedia {
   thumbnailUrl: string;
   fullUrl: string;
   alt: string;
+  /**
+   * The full item's pixel size, where activity-hub recorded one, so the viewer
+   * can hold its space before the bytes arrive.
+   */
+  width?: number;
+  height?: number;
 }
 
 // The log page's wire schema builds its enum from this array, so the schema

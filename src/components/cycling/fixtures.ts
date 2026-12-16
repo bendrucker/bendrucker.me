@@ -19,6 +19,8 @@ function photos(rideId: string, count: number): RideMedia[] {
     thumbnailUrl: `https://picsum.photos/seed/${rideId}-${index}/240/240`,
     fullUrl: `https://picsum.photos/seed/${rideId}-${index}/1200/800`,
     alt: `Roadside view from the ride, photo ${index + 1}`,
+    width: 1200,
+    height: 800,
   }));
 }
 

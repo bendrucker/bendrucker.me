@@ -54,6 +54,7 @@ export type RideRow = Omit<
   | "polyline"
   | "elevationProfile"
   | "photoKeys"
+  | "photoSizes"
   | "description"
   | "normalizedWatts"
   | "averageHeartRate"
@@ -64,7 +65,7 @@ export type RideRow = Omit<
 /** The track columns, read only for the rides the page draws a card for. */
 export type TrackRow = Pick<
   FeedRow,
-  "activityId" | "polyline" | "elevationProfile" | "photoKeys"
+  "activityId" | "polyline" | "elevationProfile" | "photoKeys" | "photoSizes"
 >;
 
 export interface FeedRows {
@@ -113,6 +114,7 @@ const TRACK_COLUMNS = [
   "polyline",
   "elevationProfile",
   "photoKeys",
+  "photoSizes",
 ] as const;
 
 /** Everything a log page reads: its rides carry their tracks from one query. */
@@ -121,6 +123,7 @@ const LOG_COLUMNS = [
   "polyline",
   "elevationProfile",
   "photoKeys",
+  "photoSizes",
 ] as const;
 
 export interface PowerCurvePoint {
@@ -161,6 +164,7 @@ const MOST_CLIMBING = {
 
 const elevationProfile = z.array(z.number());
 const photoKeys = z.array(z.string());
+const photoSizes = z.record(z.string(), z.tuple([z.number(), z.number()]));
 
 export async function queryCyclingActivity(
   db: Kysely<Database>,
@@ -551,14 +555,20 @@ function attachTrack(ride: Ride, track: TrackRow): void {
 
 function media(track: TrackRow, name: string): RideMedia[] {
   const keys = parseJson(photoKeys, track.photoKeys) ?? [];
+  const sizes =
+    track.photoSizes === null
+      ? {}
+      : (parseJson(photoSizes, track.photoSizes) ?? {});
   return keys.map((key, index) => {
     const kind = isVideoKey(key) ? "video" : "photo";
+    const size = sizes[key];
     return {
       id: key,
       kind,
       thumbnailUrl: thumbnailUrl(key),
       fullUrl: photoUrl(key),
       alt: `${kind === "video" ? "Video" : "Photo"} ${index + 1} from ${name}`,
+      ...(size === undefined ? {} : { width: size[0], height: size[1] }),
     };
   });
 }

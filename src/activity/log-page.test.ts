@@ -57,7 +57,13 @@ describe("logPage", () => {
       ride("a", {
         polyline: GOOGLE_EXAMPLE,
         elevationProfile: [1, 2, 3],
-        photoKeys: ["raw/strava/activities/1/photos/one.jpg"],
+        photos: [
+          {
+            key: "raw/strava/activities/1/photos/one.jpg",
+            width: 4032,
+            height: 3024,
+          },
+        ],
       }),
       noClimbNames,
     );

@@ -14,6 +14,8 @@ const media = z.object({
   thumbnailUrl: z.string(),
   fullUrl: z.string(),
   alt: z.string(),
+  width: z.number().optional(),
+  height: z.number().optional(),
 });
 
 const badge = z.object({

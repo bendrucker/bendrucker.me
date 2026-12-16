@@ -29,6 +29,16 @@ const flag = z.boolean().transform(Number);
 
 const powerSource = z.enum(["measured", "estimated", "none"]);
 
+const pixels = z.int().positive();
+
+// The hub sends a size only for a photo it archived with one, and both halves
+// together or neither.
+const photo = z.object({
+  key: text,
+  width: pixels.optional(),
+  height: pixels.optional(),
+});
+
 // The schema is the definition: the type below is inferred from it, so a field
 // cannot be validated one way and typed another. The hub hand-writes its own
 // copy, and its tests assert the exact object it sends.
@@ -74,6 +84,9 @@ const publishedActivity = z.object({
     .array(text)
     .nullish()
     .transform((value) => value ?? []),
+  // Supersedes `photoKeys`, which the hub still sends alongside it. Optional
+  // so a hub that predates it still publishes.
+  photos: z.array(photo).optional(),
   // Optional so a hub that predates the flag still publishes. A publish
   // without it keeps whatever the row already holds.
   indoor: z.boolean().optional(),
@@ -92,9 +105,25 @@ const powerBests = z
   );
 
 export type PowerSource = z.infer<typeof powerSource>;
+type Photo = z.infer<typeof photo>;
 export type PublishedActivity = z.infer<typeof publishedActivity>;
 export type PowerBest = z.infer<typeof powerBests>[number];
 export type ActivityUpdate = z.input<typeof activityUpdate>;
+
+/**
+ * The `photo_sizes` column: each photo the hub sent both dimensions for, keyed
+ * by its photo key. Null when the hub sent no `photos` at all, which tells a
+ * row from an older hub apart from one whose photos had no size.
+ */
+function photoSizes(photos: Photo[] | undefined): string | null {
+  if (photos === undefined) return null;
+  const sizes: Record<string, [number, number]> = {};
+  for (const { key, width, height } of photos) {
+    if (width !== undefined && height !== undefined)
+      sizes[key] = [width, height];
+  }
+  return JSON.stringify(sizes);
+}
 
 export async function publishActivity(
   store: ActivityStore,
@@ -147,7 +176,10 @@ export async function publishActivity(
       powerSource: activity.powerSource,
       polyline: track?.route ?? null,
       elevationProfile: profile === null ? null : JSON.stringify(profile),
-      photoKeys: JSON.stringify(activity.photoKeys),
+      photoKeys: JSON.stringify(
+        activity.photos?.map((item) => item.key) ?? activity.photoKeys,
+      ),
+      photoSizes: photoSizes(activity.photos),
       indoor: activity.indoor === undefined ? null : Number(activity.indoor),
       updatedAt: new Date().toISOString(),
     })
@@ -171,6 +203,7 @@ export async function publishActivity(
         polyline: eb.ref("excluded.polyline"),
         elevationProfile: eb.ref("excluded.elevationProfile"),
         photoKeys: eb.ref("excluded.photoKeys"),
+        photoSizes: eb.ref("excluded.photoSizes"),
         indoor: eb.fn.coalesce("excluded.indoor", "activityFeed.indoor"),
         updatedAt: eb.ref("excluded.updatedAt"),
       })),

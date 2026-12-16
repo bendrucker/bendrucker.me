@@ -40,8 +40,8 @@ export interface SyncStateTable {
 }
 
 // Written only by activity-hub through the Publish entrypoint. Distances are
-// metres, durations seconds, elevations metres. `elevationProfile` and
-// `photoKeys` are JSON text because D1 has no array type.
+// metres, durations seconds, elevations metres. `elevationProfile`,
+// `photoKeys` and `photoSizes` are JSON text because D1 has no array type.
 export interface ActivityFeedTable {
   activityId: string;
   stravaId: string | null;
@@ -65,6 +65,11 @@ export interface ActivityFeedTable {
   polyline: string | null;
   elevationProfile: string | null;
   photoKeys: string;
+  /**
+   * `{ [key]: [width, height] }` for the photos the hub sent a size for, or
+   * null for a row published before it sent any.
+   */
+  photoSizes: string | null;
   /** 1 for a trainer or Zwift ride, 0 outdoors, null when the hub never said. */
   indoor: number | null;
   updatedAt: Generated<string>;
