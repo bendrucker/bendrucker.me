@@ -51,6 +51,18 @@ watch(
   },
 );
 
+/**
+ * The box a photo of known size fills: as wide as the slide allows, or
+ * narrower where the slide's height binds first. The slide is a size
+ * container, so its `cq` units name its content box. With the width set, the
+ * `width` and `height` attributes supply the aspect ratio, and the frame
+ * holds its place before the bytes arrive instead of opening at zero.
+ */
+function frame(item: RideMedia): Record<string, string> | undefined {
+  if (item.width === undefined || item.height === undefined) return undefined;
+  return { width: `min(100cqw, 100cqh * ${item.width} / ${item.height})` };
+}
+
 function step(delta: number) {
   const count = props.media.length;
   if (count < 2) return;
@@ -68,7 +80,7 @@ function step(delta: number) {
         <div
           v-for="(item, slide) in media"
           :key="item.id"
-          class="flex h-full min-w-0 flex-[0_0_100%] items-center justify-center px-2 py-4 sm:px-20"
+          class="[container-type:size] flex h-full min-w-0 flex-[0_0_100%] items-center justify-center px-2 py-4 sm:px-20"
         >
           <!-- `preload="none"` is what keeps opening the lightbox on a photo
                from pulling every video in the ride. -->
@@ -86,8 +98,11 @@ function step(delta: number) {
             v-else
             :src="item.fullUrl"
             :alt="item.alt"
+            :width="item.width"
+            :height="item.height"
+            :style="frame(item)"
             decoding="async"
-            class="max-h-full max-w-full rounded-lg object-contain"
+            class="h-auto max-h-full max-w-full rounded-lg bg-foreground/5 object-contain"
           />
         </div>
       </div>

@@ -85,6 +85,40 @@ describe("publishActivity", () => {
     ]);
   });
 
+  it("stores the photos' sizes and takes their keys from them", async () => {
+    await publishActivity(
+      store,
+      activity({
+        // Stale on purpose: `photos` is what the row should follow.
+        photoKeys: ["raw/strava/activities/9911/photos/old.jpg"],
+        photos: [
+          {
+            key: "raw/strava/activities/9911/photos/abc.jpg",
+            width: 4032,
+            height: 3024,
+          },
+          { key: "raw/strava/activities/9911/photos/def.jpg" },
+        ],
+      }),
+      noClimbNames,
+    );
+
+    const row = await feedRow();
+    expect(JSON.parse(row.photoKeys)).toEqual([
+      "raw/strava/activities/9911/photos/abc.jpg",
+      "raw/strava/activities/9911/photos/def.jpg",
+    ]);
+    // A photo the hub sent no size for is left out rather than guessed at.
+    expect(JSON.parse(row.photoSizes!)).toEqual({
+      "raw/strava/activities/9911/photos/abc.jpg": [4032, 3024],
+    });
+  });
+
+  it("stores no sizes from a hub that sends no photos field", async () => {
+    await publishActivity(store, activity(), noClimbNames);
+    expect((await feedRow()).photoSizes).toBeNull();
+  });
+
   it("stores the indoor flag, and null when the hub leaves it out", async () => {
     await publishActivity(store, activity({ indoor: true }), noClimbNames);
     expect((await feedRow()).indoor).toBe(1);
@@ -336,6 +370,14 @@ describe("publishActivity", () => {
     ["an unparseable timestamp", { ...activity(), startedAt: "whenever" }],
     ["a non-array elevation profile", { ...activity(), elevationProfile: 12 }],
     ["a non-string photo key", { ...activity(), photoKeys: [7] }],
+    [
+      "a fractional photo width",
+      { ...activity(), photos: [{ key: "a.jpg", width: 10.5, height: 10 }] },
+    ],
+    [
+      "a zero photo height",
+      { ...activity(), photos: [{ key: "a.jpg", width: 10, height: 0 }] },
+    ],
     [
       "a temperature sample without a speed",
       { ...activity(), temperatureSamples: [[20]] },

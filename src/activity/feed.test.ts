@@ -341,6 +341,32 @@ describe("queryCyclingActivity", () => {
     ]);
   });
 
+  it("carries a photo's size where the hub sent one", async () => {
+    await seed(
+      ride("sized", {
+        photos: [
+          {
+            key: "raw/strava/activities/1/photos/a.jpg",
+            width: 3024,
+            height: 4032,
+          },
+          { key: "raw/strava/activities/1/photos/b.jpg" },
+        ],
+      }),
+    );
+
+    const [sized, unsized] = (await queryCyclingActivity(db, NOW)).months[0]!
+      .rides[0]!.media;
+    expect(sized).toMatchObject({
+      id: "raw/strava/activities/1/photos/a.jpg",
+      width: 3024,
+      height: 4032,
+    });
+    expect(unsized!.id).toBe("raw/strava/activities/1/photos/b.jpg");
+    expect(unsized).not.toHaveProperty("width");
+    expect(unsized).not.toHaveProperty("height");
+  });
+
   it("decodes the polyline into a route", async () => {
     await seed(ride("mapped", { polyline: GOOGLE_EXAMPLE }));
 
