@@ -182,7 +182,7 @@ onMounted(() => {
         </a>
         <span v-else />
         <a
-          href="/activity/code"
+          href="/activity/code/"
           class="text-foreground/60 transition-colors hover:text-accent"
         >
           View in timeline

@@ -40,11 +40,11 @@ const isActive = (path: string) => {
     <div>
       <div class="mx-auto flex max-w-home items-center justify-between sm:px-5 sm:py-5.5">
         <nav class="hidden gap-6 sm:flex">
-          <a href="/about" class="hover:text-accent">
+          <a href="/about/" class="hover:text-accent">
             About
           </a>
           {SITE.showArchives && (
-            <a href="/archives" class="hover:text-accent">
+            <a href="/archives/" class="hover:text-accent">
               Archives
             </a>
           )}
@@ -78,14 +78,14 @@ const isActive = (path: string) => {
         <div>
           <nav class="flex flex-col border-b border-border pt-14 pb-3">
             <a
-              href="/about"
+              href="/about/"
               class="flex min-h-12 items-center px-5 active:bg-muted"
             >
               About
             </a>
             {SITE.showArchives && (
               <a
-                href="/archives"
+                href="/archives/"
                 class="flex min-h-12 items-center px-5 active:bg-muted"
               >
                 Archives
@@ -135,7 +135,7 @@ const isActive = (path: string) => {
               >
                 <li class="col-span-2">
                   <a
-                    href="/about"
+                    href="/about/"
                     class:list={{ "active-nav": isActive("/about") }}
                   >
                     About
@@ -144,7 +144,7 @@ const isActive = (path: string) => {
                 {SITE.showArchives && (
                   <li class="col-span-2">
                     <LinkButton
-                      href="/archives"
+                      href="/archives/"
                       class:list={[
                         "focus-outline flex justify-center p-3 sm:p-1",
                         {
