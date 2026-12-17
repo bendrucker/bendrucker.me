@@ -26,9 +26,6 @@ const views = [
 ];
 const browser = await chromium.launch();
 
-// Every step is sequential by design: one page at a time, so a screenshot
-// never races another arm's load.
-/* oxlint-disable no-await-in-loop */
 try {
   for (const view of views) {
     for (const theme of ["light", "dark"]) {
@@ -73,4 +70,3 @@ try {
 } finally {
   await browser.close();
 }
-/* oxlint-enable no-await-in-loop */

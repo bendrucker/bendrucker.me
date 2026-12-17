@@ -44,9 +44,6 @@ try {
   for (let round = 0; round < Number(values.runs); round++) {
     const order = arms.map((_, i) => arms[(i + round) % arms.length]);
     for (const arm of order) {
-      // Sequential by design: concurrent runs would share the CPU and skew
-      // every timing.
-      // oxlint-disable-next-line no-await-in-loop
       const result = await lighthouse(
         arm.url,
         {
@@ -83,5 +80,5 @@ try {
     }
   }
 } finally {
-  chrome.kill();
+  await chrome.kill();
 }

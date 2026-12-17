@@ -124,7 +124,7 @@
       // tsconfig has no `allowJs`, so a .js file sits outside the TypeScript
       // program and every import it makes resolves to an error type. Rules
       // that judge a value by its type have nothing to judge in one.
-      "files": ["**/*.js"],
+      "files": ["**/*.js", "**/*.mjs"],
       "rules": {
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
@@ -156,8 +156,8 @@
     {
       // Scripts and test setup run their steps in order on purpose: a
       // migration before the next, one wrangler call or rate-limited request
-      // at a time.
-      "files": ["scripts/**", "src/test/**", "**/*.test.ts"],
+      // at a time, one benchmark run so it has the CPU to itself.
+      "files": ["scripts/**", "src/test/**", "**/*.test.ts", "perf/**"],
       "rules": {
         "no-await-in-loop": "off"
       }
