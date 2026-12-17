@@ -1,0 +1,21 @@
+name: Cloudflare token
+description: >-
+  Sets CLOUDFLARE_API_TOKEN from the Secrets Manager secret
+  bendrucker/infrastructure keeps for this repository's CI, read through
+  GitHub OIDC. The calling job needs id-token write.
+
+runs:
+  using: composite
+  steps:
+    - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
+      with:
+        role-to-assume: arn:aws:iam::278105230435:role/managed/bendrucker-me-ci
+        aws-region: us-east-1
+
+    - name: Read the token
+      shell: bash
+      run: |
+        token=$(aws secretsmanager get-secret-value --secret-id terraform/bendrucker-me/ci \
+          --query SecretString --output text | jq -r .CLOUDFLARE_API_TOKEN)
+        echo "::add-mask::$token"
+        echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
