@@ -1,0 +1,85 @@
+diff --git a/perf/home/CLIMB.md b/perf/home/CLIMB.md
+index adba72a..8442adc 100644
+--- a/perf/home/CLIMB.md
++++ b/perf/home/CLIMB.md
+@@ -123,7 +123,7 @@ Target: LCP down. Guards: FCP.
+ 
+ Rejected: the mobile LCP gain is mobile FCP landing in its low mode in 8 of 10 runs against 3 of 10 for the other arm. A priority hint on an image cannot shorten FCP, whose critical path holds only the stylesheet and blocking scripts. The part of LCP the hint can reach, LCP minus FCP, rose on mobile, and desktop LCP rose too. The backdrop is now 1.7 KB, so there is little left for priority to win.
+ 
+-### Accepted: defer the favicon and relative-time scripts
++### Kept, unconfirmed: defer the favicon and relative-time scripts
+ 
+ Hypothesis: profile entry 3. `favicon-theme.js` swaps the tab icon and `relative-time.js` rewrites `<time data-relative>` text on `DOMContentLoaded`; neither has to run before first paint, but both block it as classic scripts in `<head>`. `defer` takes them off the critical path while still running them before `DOMContentLoaded`, which `relative-time.js` listens for. `toggle-theme.js` stays blocking, since it sets `data-theme` before paint.
+ 
+@@ -141,7 +141,28 @@ Target: FCP and LCP down. Guards: visual, theme before paint.
+ | desktop            | LCP    |         328 |       312 |  -4.9% (p=0.004)* |
+ | desktop            | FCP    |         277 |       267 |  -3.7% (p=0.016)* |
+ 
+-Accepted: desktop LCP and FCP on both presets clear the rule. Mobile LCP is a tie: it is now set by the backdrop's download, which shares the 1.6 Mbps link with the stylesheet and the subject, not by first paint. assumed: FCP counts as a Frame metric, since the brief named it alongside LCP.
++Accepted over HTTP/1.1, where desktop LCP and FCP on both presets clear the rule; see the HTTP/2 re-measure below, which demotes it. Mobile LCP is a tie: it is now set by the backdrop's download, which shares the 1.6 Mbps link with the stylesheet and the subject, not by first paint. assumed: FCP counts as a Frame metric, since the brief named it alongside LCP.
++
++### Harness change: HTTP/2 and TLS
++
++wrangler dev answers HTTP/1.1 only. Lighthouse's network model gives an HTTP/1.1 origin six connections, each paying its own TCP handshake at the simulated 150 ms RTT, while Cloudflare serves production over one multiplexed HTTP/2 or HTTP/3 connection. The HTTP/1.1 harness therefore overpriced every extra request, which is the lever the last two candidates pulled. From here every arm is measured through `perf/home/h2proxy.mjs`, a TLS HTTP/2 proxy in front of its workerd port (self-signed, Chrome launched with `--ignore-certificate-errors`).
++
++Re-baseline, all four builds interleaved in one run, 10 rounds each:
++
++| preset | arm | LCP | FCP | bytes |
++| --- | --- | ---: | ---: | ---: |
++| mobile | base | 1519 (IQR 6) | 919 (IQR 6) | 145,641 |
++| mobile | base2 (A/A) | 1522 (+0.2%, p=0.37) | 922 (+0.3%, p=0.36) | 145,635 |
++| mobile | prerendered + responsive | 1066 (-29.8%, p=0.001)* | 916 (-0.3%) | 47,683 |
++| mobile | + deferred scripts | 1060 (-30.2%, p=0.001)* | 910 (-1.0%) | 47,692 |
++| desktop | base | 338 (IQR 6) | 261 (IQR 4) | 145,637 |
++| desktop | base2 (A/A) | 339 (+0.2%, p=0.83) | 260 (-0.4%, p=0.73) | 145,630 |
++| desktop | prerendered + responsive | 297 (-12.2%, p=0.001)* | 258 (-1.1%) | 44,305 |
++| desktop | + deferred scripts | 292 (-13.8%, p<0.001)* | 254 (-2.7%) | 44,323 |
++
++Mobile FCP is no longer bimodal over HTTP/2, and the A/A noise floor is under 0.5% on both presets.
++
++The first accept holds. Deferring the scripts, measured against the prerendered build, is now -0.6% mobile LCP (p=0.001) and -1.9% desktop LCP (p=0.001): real, but under the 3% bar. It moves to **kept, unconfirmed**. It stays because it is two attributes, it removes two requests from the critical path that Lighthouse flags, and its HTTP/1.1 gain still applies to any client that falls back to HTTP/1.1. assumed: keep; drop commit `f9656b8` if the bar should be strict. It is left out of the reported gain.
+ 
+ ## Where It Stands
+ 
+diff --git a/perf/home/bench.mjs b/perf/home/bench.mjs
+index f4bc1c3..5927b50 100644
+--- a/perf/home/bench.mjs
++++ b/perf/home/bench.mjs
+@@ -28,7 +28,13 @@ mkdirSync(dirname(values.out), { recursive: true });
+ 
+ const chrome = await launch({
+   chromePath: process.env.CHROME_PATH ?? "/opt/pw-browsers/chromium",
+-  chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"],
++  chromeFlags: [
++    "--headless=new",
++    "--no-sandbox",
++    "--disable-gpu",
++    // h2proxy.mjs serves a self-signed certificate.
++    "--ignore-certificate-errors",
++  ],
+ });
+ 
+ const config = values.preset === "desktop" ? desktopConfig : undefined;
+diff --git a/src/layouts/Layout.astro b/src/layouts/Layout.astro
+index a2d2a32..37b63e0 100644
+--- a/src/layouts/Layout.astro
++++ b/src/layouts/Layout.astro
+@@ -6,6 +6,9 @@ import Header from "@/components/Header.astro";
+ import Footer from "@/components/Footer.astro";
+ import { representationFor } from "@/representations";
+ import "@/styles/global.css";
++// Inlined: it has to run before first paint, so as a file it would hold
++// rendering for a request of its own.
++import toggleTheme from "../../static/toggle-theme.js?raw";
+ 
+ export interface Props {
+   title?: string;
+@@ -168,7 +171,7 @@ const structuredData = pubDatetime
+ 
+     <ClientRouter />
+ 
+-    <script is:inline src="/toggle-theme.js"></script>
++    <script is:inline set:html={toggleTheme} />
+     <script is:inline src="/favicon-theme.js" defer></script>
+     <script is:inline src="/relative-time.js" defer></script>
+   </head>

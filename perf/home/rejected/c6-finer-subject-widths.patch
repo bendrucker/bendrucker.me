@@ -1,0 +1,29 @@
+commit 1e21deaa74fad7bb7691b79a92e4158446a829f3
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 17 08:14:27 2026 +0000
+
+    perf(home): add 400w and 720w hero subject widths
+    
+    A 1.75x phone took the 480w file and a 3x phone the full 934w one (42 KB).
+    400w and 720w fit those slots more closely.
+    
+    Home page, mobile Lighthouse: bytes 47.7 KB -> 44.4 KB (-6.9%, p=0.006),
+    LCP unchanged (1059 -> 1061 ms). Lighthouse emulates 1.75x, so the 3x
+    case it does not measure is where most of the saving lands.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_019o5XN3vmJta8qzDNYxNrg8
+
+diff --git a/src/components/home/Masthead.astro b/src/components/home/Masthead.astro
+index 1625dce..2d51219 100644
+--- a/src/components/home/Masthead.astro
++++ b/src/components/home/Masthead.astro
+@@ -33,7 +33,7 @@ import { SITE } from "@/config";
+     alt=""
+     layout="none"
+     format="avif"
+-    widths={[240, 320, 480, 640, 934]}
++    widths={[240, 320, 400, 480, 640, 720, 934]}
+     sizes="(min-width: 40rem) 306px, 224px"
+     priority
+     class="absolute bottom-[-10%] left-[4%] block h-[108%] w-auto max-w-none sm:right-[17%] sm:left-auto sm:h-[104%]"

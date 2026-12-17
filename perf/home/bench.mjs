@@ -28,7 +28,13 @@ mkdirSync(dirname(values.out), { recursive: true });
 
 const chrome = await launch({
   chromePath: process.env.CHROME_PATH ?? "/opt/pw-browsers/chromium",
-  chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"],
+  chromeFlags: [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    // h2proxy.mjs serves a self-signed certificate.
+    "--ignore-certificate-errors",
+  ],
 });
 
 const config = values.preset === "desktop" ? desktopConfig : undefined;
