@@ -103,6 +103,46 @@ Visual guard: 0 to 29 px of a full-page screenshot differ (at most 0.003%), all 
 
 Accepted: LCP fell about 30% on both presets, far past the noise floor, with no guard moving.
 
+### Rejected: `fetchpriority=high` on the LCP backdrop ([patch](rejected/c2-backdrop-priority.patch))
+
+Hypothesis: profile entry 1 after the first accept. Lighthouse's LCP discovery check flags the backdrop, the LCP element, for lacking `fetchpriority=high` while the subject has it. Raising it should start the LCP image sooner.
+
+```
+before: backdrop loading="eager"
+after:  backdrop priority (fetchpriority="high" decoding="sync")
+```
+
+Target: LCP down. Guards: FCP.
+
+| preset  | metric        | prerendered | candidate |          change |
+| ------- | ------------- | ----------: | --------: | --------------: |
+| mobile  | LCP           |        1372 |      1301 | -5.2% (p=0.003) |
+| mobile  | FCP           |        1072 |       986 | -8.0% (p=0.004) |
+| mobile  | LCP minus FCP |         300 |       315 |             +5% |
+| desktop | LCP           |         327 |       334 |  +2.2% (p=0.08) |
+
+Rejected: the mobile LCP gain is mobile FCP landing in its low mode in 8 of 10 runs against 3 of 10 for the other arm. A priority hint on an image cannot shorten FCP, whose critical path holds only the stylesheet and blocking scripts. The part of LCP the hint can reach, LCP minus FCP, rose on mobile, and desktop LCP rose too. The backdrop is now 1.7 KB, so there is little left for priority to win.
+
+### Accepted: defer the favicon and relative-time scripts
+
+Hypothesis: profile entry 3. `favicon-theme.js` swaps the tab icon and `relative-time.js` rewrites `<time data-relative>` text on `DOMContentLoaded`; neither has to run before first paint, but both block it as classic scripts in `<head>`. `defer` takes them off the critical path while still running them before `DOMContentLoaded`, which `relative-time.js` listens for. `toggle-theme.js` stays blocking, since it sets `data-theme` before paint.
+
+```
+before: <script src="/favicon-theme.js"></script> <script src="/relative-time.js"></script>
+after:  <script src="/favicon-theme.js" defer></script> <script src="/relative-time.js" defer></script>
+```
+
+Target: FCP and LCP down. Guards: visual, theme before paint.
+
+| preset             | metric | prerendered | candidate |            change |
+| ------------------ | ------ | ----------: | --------: | ----------------: |
+| mobile (15 rounds) | LCP    |        1371 |      1365 |    -0.5% (p=0.09) |
+| mobile (15 rounds) | FCP    |        1071 |       919 | -14.2% (p<0.001)* |
+| desktop            | LCP    |         328 |       312 |  -4.9% (p=0.004)* |
+| desktop            | FCP    |         277 |       267 |  -3.7% (p=0.016)* |
+
+Accepted: desktop LCP and FCP on both presets clear the rule. Mobile LCP is a tie: it is now set by the backdrop's download, which shares the 1.6 Mbps link with the stylesheet and the subject, not by first paint. assumed: FCP counts as a Frame metric, since the brief named it alongside LCP.
+
 ## Where It Stands
 
 In progress.
