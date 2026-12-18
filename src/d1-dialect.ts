@@ -13,6 +13,7 @@ import {
   type QueryCompiler,
   type QueryResult,
 } from "kysely";
+import { recordQuery } from "./timing";
 
 interface D1DialectConfig {
   database: D1Database;
@@ -26,10 +27,19 @@ class D1Connection implements DatabaseConnection {
   }
 
   async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
+    const start = performance.now();
     const results = await this.#database
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
+    recordQuery({
+      sql: compiledQuery.sql,
+      start,
+      wall: performance.now() - start,
+      server: results.meta.duration,
+      rowsRead: results.meta.rows_read,
+      bytes: JSON.stringify(results.results).length,
+    });
 
     return {
       insertId: BigInt(results.meta.last_row_id),
