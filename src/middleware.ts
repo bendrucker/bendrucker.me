@@ -1,7 +1,8 @@
 import type { APIContext, MiddlewareHandler } from "astro";
 import { sequence } from "astro:middleware";
 import { env } from "cloudflare:workers";
-import { readActivityVersions } from "./activity/feed";
+import { readFeedVersion } from "./activity/feed";
+import { readSyncState } from "./activity/sync-state";
 import { getDb, readTimestamp } from "./db";
 import {
   activityCachePolicy,
@@ -68,7 +69,11 @@ const cache: MiddlewareHandler = async (context, next) => {
 };
 
 async function activityValidators(context: APIContext): Promise<Validators> {
-  const { github: state, feed } = await readActivityVersions(await getDb());
+  const db = await getDb();
+  const [state, feed] = await Promise.all([
+    readSyncState(db),
+    readFeedVersion(db),
+  ]);
   const negotiable = representationFor(context.routePattern) !== undefined;
   const { id, timestamp } = env.CF_VERSION_METADATA;
 

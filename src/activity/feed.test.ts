@@ -7,7 +7,7 @@ import {
   buildCyclingActivity,
   queryCyclingActivity,
   queryCyclingLogPage,
-  readActivityVersions,
+  readFeedVersion,
 } from "./feed";
 import { decodePolyline, decodeProfile } from "./track";
 import {
@@ -18,7 +18,6 @@ import {
   type PublishedActivity,
 } from "./publish";
 import type { ActivityStore } from "./store";
-import { recordSync } from "./sync-state";
 import type { CyclingActivityData } from "./types";
 
 /** Google's documented polyline example. */
@@ -787,26 +786,16 @@ describe("the log's first cursor", () => {
   });
 });
 
-describe("readActivityVersions", () => {
-  it("carries the GitHub sync's version alongside the feed's", async () => {
-    expect((await readActivityVersions(db)).github).toMatchObject({
-      version: 0,
-    });
-    await recordSync(db, { payloadHash: "abc", changed: true }).execute();
-    expect((await readActivityVersions(db)).github).toMatchObject({
-      version: 1,
-    });
-  });
-
+describe("readFeedVersion", () => {
   it("moves on every write and on delete", async () => {
-    const { feed: empty } = await readActivityVersions(db);
+    const empty = await readFeedVersion(db);
     await seed(ride("a"));
-    const { feed: one } = await readActivityVersions(db);
+    const one = await readFeedVersion(db);
     await tick();
     await publishPowerCurve(store, "a", [{ durationS: 60, watts: 300 }]);
-    const { feed: curved } = await readActivityVersions(db);
+    const curved = await readFeedVersion(db);
     await deleteActivity(store, "a");
-    const { feed: deleted } = await readActivityVersions(db);
+    const deleted = await readFeedVersion(db);
 
     expect(new Set([empty.tag, one.tag, curved.tag]).size).toBe(3);
     expect(deleted).toEqual(empty);

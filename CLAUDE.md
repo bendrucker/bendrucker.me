@@ -386,21 +386,6 @@ Windowing trades away in-page search and linear screen-reader access to months
 the reader has scrolled past. The rail and `scrollToSection` still reach every
 month, and a section mounts as soon as it is scrolled to.
 
-## Cycling Page Reads
-
-The page ranks records across every ride ever recorded, but reads only the
-rows that can place: the last year of rides, the few per UTC year within a
-rounding step of each list's cut, and every ride within a day of New Year,
-whose local year SQLite cannot know. `src/activity/candidates.ts` does that in
-one statement, and the same ranking code runs over the result.
-`candidates.test.ts` holds the two reads equal over randomized archives piled
-onto New Year and onto ties, so a new ranked list or a change to how one
-ranks belongs in both the query and that test's generator.
-
-D1 serves one query at a time and each costs a round trip to its region, so a
-page that needs another read folds it into a statement it already makes rather
-than awaiting it beside one.
-
 ## Biggest Climbs
 
 The PRs tab ranks climbs from `activity_climb`, one row per climb, so a ride

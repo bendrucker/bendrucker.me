@@ -23,7 +23,7 @@ export function activityCachePolicy(now: Date): CachePolicy {
 export interface ActivityVersions {
   /** `sync_state.version`, which moves only when the github cron changed a row. */
   github: number;
-  /** The activity feed's fingerprint, from `readActivityVersions`. */
+  /** The activity feed's fingerprint, from `readFeedVersion`. */
   feed: string;
   /**
    * The Worker version's id. The HTML names hashed assets only this version
@@ -53,7 +53,7 @@ export function activityETag(
 export interface ActivityTimes {
   /** `sync_state.changed_at`, the last github sync that changed a row. */
   github: Date | null;
-  /** The feed's latest write, from `readActivityVersions`. */
+  /** The feed's latest write, from `readFeedVersion`. */
   feed: Date | null;
   /** When the Worker version was uploaded. */
   deploy: Date | null;
