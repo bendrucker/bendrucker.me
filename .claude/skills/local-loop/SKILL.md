@@ -94,7 +94,7 @@ Wait for the network before each shot. Basemaps load lazily, and a theme
 switch requests the other theme's images, so a shot taken straight after
 either shows cards with no map and the month rail missing.
 
-Set the attribute for light too. `static/toggle-theme.js` restores whatever
+Set the attribute for light too. `src/scripts/toggle-theme.js` restores whatever
 `localStorage` holds, and the browser session outlives a run, so a shot taken
 without setting it carries the theme the last run left behind.
 
