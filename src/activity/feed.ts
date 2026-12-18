@@ -28,6 +28,8 @@ import {
   thin,
   thinPolyline,
 } from "./track";
+import { queryCandidates } from "./candidates";
+import { SYNC_STATE_ROW } from "./sync-state";
 import type {
   CommuteSummary,
   CyclingActivityData,
@@ -170,53 +172,13 @@ export async function queryCyclingActivity(
   db: Kysely<Database>,
   now: Date = new Date(),
 ): Promise<CyclingActivityData> {
-  // Tracks dominate a row's size, so the ranked lists and totals read every
-  // ride without them, and only the rides with a card on the page pay for
-  // theirs. Which rides those are is settled by laying the page out first.
-  const [rides, curve, climbs] = await Promise.all([
-    db
-      .selectFrom("activityFeed")
-      .select(RIDE_COLUMNS)
-      .where("sport", "=", "ride")
-      .execute(),
-    // Every measured ride's points on the ladder: the year a point counts
-    // toward is the ride's local one, which only the entries know.
-    db
-      .selectFrom("activityPowerCurve")
-      .innerJoin(
-        "activityFeed",
-        "activityFeed.activityId",
-        "activityPowerCurve.activityId",
-      )
-      .where("activityFeed.sport", "=", "ride")
-      .where("activityFeed.powerSource", "=", "measured")
-      .where("activityPowerCurve.durationS", "in", LADDER_DURATIONS)
-      .select([
-        "activityPowerCurve.activityId",
-        "activityPowerCurve.durationS",
-        "activityPowerCurve.watts",
-      ])
-      .execute(),
-    db
-      .selectFrom("activityClimb")
-      .innerJoin(
-        "activityFeed",
-        "activityFeed.activityId",
-        "activityClimb.activityId",
-      )
-      .where("activityFeed.sport", "=", "ride")
-      .select([
-        "activityClimb.activityId",
-        "activityClimb.position",
-        "activityClimb.gainM",
-        "activityClimb.name",
-      ])
-      // A named climb keeps its first effort on a tie, so the earliest ride
-      // wins the same way on every render.
-      .orderBy("activityFeed.startedAt")
-      .orderBy("activityClimb.position")
-      .execute(),
-  ]);
+  // Tracks dominate a row's size, so only the rides with a card on the page
+  // pay for theirs, and which rides those are is settled by laying the page
+  // out first.
+  const { rides, curve, climbs } = await queryCandidates(db, {
+    ranked: RANKED_ROWS,
+    durations: LADDER_DURATIONS,
+  });
   const layout = layoutFeed(toEntries(rides));
   attachTracks(layout.entries, await queryTracks(db, layout));
   return assembleFeed(layout, curve, climbs, now);
@@ -344,18 +306,54 @@ export interface FeedVersion {
   updatedAt: Date | null;
 }
 
-export async function readFeedVersion(
+/** The GitHub sync's version, or undefined before its first run. */
+export interface SyncVersion {
+  version: number;
+  /** When `version` last moved. */
+  changedAt: string;
+}
+
+export interface ActivityVersions {
+  feed: FeedVersion;
+  github: SyncVersion | undefined;
+}
+
+/**
+ * Both fingerprints the activity pages' validators are built from, in one
+ * statement: every request to those pages waits on it before anything else.
+ */
+export async function readActivityVersions(
   db: Kysely<Database>,
-): Promise<FeedVersion> {
-  const { count, updatedAt } = await db
+): Promise<ActivityVersions> {
+  const row = await db
     .selectFrom("activityFeed")
-    .select([
+    .select((eb) => [
       sql<number>`count(*)`.as("count"),
       sql<string | null>`max(${sql.ref("updatedAt")})`.as("updatedAt"),
+      eb
+        .selectFrom("syncState")
+        .select("version")
+        .where("id", "=", SYNC_STATE_ROW)
+        .as("syncVersion"),
+      eb
+        .selectFrom("syncState")
+        .select("changedAt")
+        .where("id", "=", SYNC_STATE_ROW)
+        .as("syncChangedAt"),
     ])
     .executeTakeFirstOrThrow();
+  const { count, updatedAt, syncVersion, syncChangedAt } = row;
   const changed = (updatedAt ?? "0").replaceAll(/[^\x21\x23-\x7e]/g, "");
-  return { tag: `${count}.${changed}`, updatedAt: readTimestamp(updatedAt) };
+  return {
+    feed: {
+      tag: `${count}.${changed}`,
+      updatedAt: readTimestamp(updatedAt),
+    },
+    github:
+      syncVersion === null || syncChangedAt === null
+        ? undefined
+        : { version: syncVersion, changedAt: syncChangedAt },
+  };
 }
 
 interface Entry {
