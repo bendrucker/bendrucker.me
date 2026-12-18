@@ -13,7 +13,22 @@ import {
   type QueryCompiler,
   type QueryResult,
 } from "kysely";
-import { recordQuery } from "./timing";
+
+export interface QueryObservation {
+  sql: string;
+  start: number;
+  wall: number;
+  server: number;
+  rowsRead: number;
+  bytes: number;
+}
+
+let observer: ((query: QueryObservation) => void) | undefined;
+
+/** Temporary: reports each query's timing to the request's Server-Timing. */
+export function observeQueries(fn: (query: QueryObservation) => void): void {
+  observer = fn;
+}
 
 interface D1DialectConfig {
   database: D1Database;
@@ -32,7 +47,7 @@ class D1Connection implements DatabaseConnection {
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
-    recordQuery({
+    observer?.({
       sql: compiledQuery.sql,
       start,
       wall: performance.now() - start,

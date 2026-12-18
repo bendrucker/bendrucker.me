@@ -2,14 +2,10 @@
 // instrumentation for measuring the cycling page's first byte.
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export interface QueryTiming {
-  sql: string;
-  start: number;
-  wall: number;
-  server: number;
-  rowsRead: number;
-  bytes: number;
-}
+import {
+  observeQueries,
+  type QueryObservation as QueryTiming,
+} from "./d1-dialect";
 
 const requests = new AsyncLocalStorage<{
   queries: QueryTiming[];
@@ -35,6 +31,6 @@ export async function timed<T>(
   };
 }
 
-export function recordQuery(timing: QueryTiming): void {
+observeQueries((timing) => {
   requests.getStore()?.queries.push(timing);
-}
+});
