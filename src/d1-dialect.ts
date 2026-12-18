@@ -14,23 +14,6 @@ import {
   type QueryResult,
 } from "kysely";
 
-export interface QueryObservation {
-  sql: string;
-  start: number;
-  wall: number;
-  server: number;
-  rowsRead: number;
-  bytes: number;
-  region: string;
-}
-
-let observer: ((query: QueryObservation) => void) | undefined;
-
-/** Temporary: reports each query's timing to the request's Server-Timing. */
-export function observeQueries(fn: (query: QueryObservation) => void): void {
-  observer = fn;
-}
-
 interface D1DialectConfig {
   database: D1Database;
 }
@@ -43,20 +26,10 @@ class D1Connection implements DatabaseConnection {
   }
 
   async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
-    const start = performance.now();
     const results = await this.#database
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
-    observer?.({
-      sql: compiledQuery.sql,
-      start,
-      wall: performance.now() - start,
-      server: results.meta.duration,
-      rowsRead: results.meta.rows_read,
-      region: results.meta.served_by_region ?? "",
-      bytes: JSON.stringify(results.results).length,
-    });
 
     return {
       insertId: BigInt(results.meta.last_row_id),
