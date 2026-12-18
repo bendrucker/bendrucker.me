@@ -28,6 +28,11 @@ import {
   thin,
   thinPolyline,
 } from "./track";
+import {
+  queryCandidateClimbs,
+  queryCandidatePower,
+  queryCandidateRides,
+} from "./candidates";
 import type {
   CommuteSummary,
   CyclingActivityData,
@@ -170,52 +175,14 @@ export async function queryCyclingActivity(
   db: Kysely<Database>,
   now: Date = new Date(),
 ): Promise<CyclingActivityData> {
-  // Tracks dominate a row's size, so the ranked lists and totals read every
-  // ride without them, and only the rides with a card on the page pay for
-  // theirs. Which rides those are is settled by laying the page out first.
+  // Tracks dominate a row's size, so only the rides with a card on the page
+  // pay for theirs, and which rides those are is settled by laying the page
+  // out first.
+  const options = { ranked: RANKED_ROWS, durations: LADDER_DURATIONS };
   const [rides, curve, climbs] = await Promise.all([
-    db
-      .selectFrom("activityFeed")
-      .select(RIDE_COLUMNS)
-      .where("sport", "=", "ride")
-      .execute(),
-    // Every measured ride's points on the ladder: the year a point counts
-    // toward is the ride's local one, which only the entries know.
-    db
-      .selectFrom("activityPowerCurve")
-      .innerJoin(
-        "activityFeed",
-        "activityFeed.activityId",
-        "activityPowerCurve.activityId",
-      )
-      .where("activityFeed.sport", "=", "ride")
-      .where("activityFeed.powerSource", "=", "measured")
-      .where("activityPowerCurve.durationS", "in", LADDER_DURATIONS)
-      .select([
-        "activityPowerCurve.activityId",
-        "activityPowerCurve.durationS",
-        "activityPowerCurve.watts",
-      ])
-      .execute(),
-    db
-      .selectFrom("activityClimb")
-      .innerJoin(
-        "activityFeed",
-        "activityFeed.activityId",
-        "activityClimb.activityId",
-      )
-      .where("activityFeed.sport", "=", "ride")
-      .select([
-        "activityClimb.activityId",
-        "activityClimb.position",
-        "activityClimb.gainM",
-        "activityClimb.name",
-      ])
-      // A named climb keeps its first effort on a tie, so the earliest ride
-      // wins the same way on every render.
-      .orderBy("activityFeed.startedAt")
-      .orderBy("activityClimb.position")
-      .execute(),
+    queryCandidateRides(db, options),
+    queryCandidatePower(db, options),
+    queryCandidateClimbs(db, options),
   ]);
   const layout = layoutFeed(toEntries(rides));
   attachTracks(layout.entries, await queryTracks(db, layout));

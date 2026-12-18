@@ -28,7 +28,7 @@ export async function timed<T>(
         `isolate;desc="served=${served++} age=${Date.now() - loadedAt}"`,
         ...state.queries.map(
           (q, i) =>
-            `q${i};dur=${q.wall.toFixed(1)};desc="at=${(q.start - state.t0).toFixed(0)} server=${q.server.toFixed(1)} read=${q.rowsRead} kb=${(q.bytes / 1024).toFixed(0)} region=${q.region} ${q.sql.slice(0, 60).replaceAll(/["\\]/g, "")}"`,
+            `q${i};dur=${q.wall.toFixed(1)};desc="at=${(q.start - state.t0).toFixed(0)} server=${q.server.toFixed(1)} read=${q.rowsRead} kb=${(q.bytes / 1024).toFixed(0)} region=${q.region} ${q.sql.replaceAll(/\s+/g, " ").trim().slice(0, 60).replaceAll(/["\\]/g, "")}"`,
         ),
       ].join(", "),
   };
