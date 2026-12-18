@@ -11,9 +11,5 @@
     "../../src/config.ts",
     "../../src/activity/**/*.ts"
   ],
-  "exclude": [
-    "../../src/**/*.test.ts",
-    "../../src/activity/feed.ts",
-    "../../src/activity/candidates.ts"
-  ]
+  "exclude": ["../../src/**/*.test.ts", "../../src/activity/feed.ts"]
 }
