@@ -6,6 +6,11 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import { representationFor } from "@/representations";
 import "@/styles/global.css";
+// Imported as URLs so each ships under /_astro/ with a content hash, which is
+// cached as immutable. From public/ they revalidated on every page load.
+import toggleThemeURL from "@/scripts/toggle-theme.js?url&no-inline";
+import faviconThemeURL from "@/scripts/favicon-theme.js?url&no-inline";
+import relativeTimeURL from "@/scripts/relative-time.js?url&no-inline";
 
 export interface Props {
   title?: string;
@@ -168,9 +173,9 @@ const structuredData = pubDatetime
 
     <ClientRouter />
 
-    <script is:inline src="/toggle-theme.js"></script>
-    <script is:inline src="/favicon-theme.js"></script>
-    <script is:inline src="/relative-time.js"></script>
+    <script is:inline src={toggleThemeURL}></script>
+    <script is:inline src={faviconThemeURL} defer></script>
+    <script is:inline src={relativeTimeURL} defer></script>
   </head>
   <body>
     <Header variant={headerVariant} />

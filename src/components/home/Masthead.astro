@@ -15,6 +15,8 @@ import { SITE } from "@/config";
       aria-hidden="true"
       layout="none"
       format="avif"
+      widths={[640, 960, 1280, 1800]}
+      sizes="calc(100vw + 2.5rem)"
       loading="eager"
       class="block size-full max-w-none object-cover object-[50%_20%] sm:object-[50%_16%]"
     />
@@ -31,6 +33,9 @@ import { SITE } from "@/config";
     alt=""
     layout="none"
     format="avif"
+    widths={[480, 640, 934]}
+    quality={70}
+    sizes="(min-width: 40rem) 306px, 224px"
     priority
     class="absolute bottom-[-10%] left-[4%] block h-[108%] w-auto max-w-none sm:right-[17%] sm:left-auto sm:h-[104%]"
   />
@@ -46,7 +51,7 @@ import { SITE } from "@/config";
       <div class="flex w-full items-center justify-between gap-3 text-xs whitespace-nowrap sm:w-auto sm:justify-start sm:gap-3.5 sm:text-base">
         <span class="flex items-center gap-1.5 rounded-sm bg-background/66 px-3 py-1.5 backdrop-blur-xs sm:gap-3 sm:px-4 sm:py-2">
           <a
-            href="/activity/code"
+            href="/activity/code/"
             class="underline decoration-dashed underline-offset-4 hover:text-accent"
           >
             Code

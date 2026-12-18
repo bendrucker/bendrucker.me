@@ -69,7 +69,6 @@ export default defineConfig({
   // its max-age is aligned to the hourly GitHub sync and computed per request
   // in src/middleware.ts. Prerendered routes are not cached at runtime.
   routeRules: {
-    "/": DEPLOY_SCOPED_CACHE,
     "/about": DEPLOY_SCOPED_CACHE,
     "/about.md": DEPLOY_SCOPED_CACHE,
     "/og.png": DEPLOY_SCOPED_CACHE,

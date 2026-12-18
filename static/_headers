@@ -1,0 +1,14 @@
+# Prerendered HTML. ClientRouter prefetches a page when its link is hovered,
+# and a 30 second lifetime lets the click reuse that response instead of
+# fetching the page again. A page held across a deploy can name a changed
+# asset that is gone for at most those 30 seconds; these pages hydrate no
+# islands, so that is an image at worst. On-demand pages keep the
+# must-revalidate policy in src/middleware/cache.ts.
+/
+  Cache-Control: public, max-age=30
+/posts/*
+  Cache-Control: public, max-age=30
+/tags/*
+  Cache-Control: public, max-age=30
+/archives/
+  Cache-Control: public, max-age=30
