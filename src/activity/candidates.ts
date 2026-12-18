@@ -1,10 +1,10 @@
 // The cycling page reads every ride ever recorded to rank its records, but
-// only a handful of rows per year can place. These queries keep the rows that
+// only a handful of rows per year can place. This query keeps the rows that
 // can still matter and leave the rest in D1, so the page pays for the last
 // year of rides plus a few per year before it rather than for the archive.
 //
 // Each set is a superset of what the page's own ranking would pick from the
-// whole table, and the same code then ranks it. Two things make that hold:
+// whole table, and the same code then ranks it. Three things make that hold:
 //
 // - A ride's year is its local one, which SQLite cannot compute without the
 //   zone rules. A ride more than a day from New Year in UTC sits in the same
@@ -12,6 +12,9 @@
 //   of it is kept whatever its numbers.
 // - The page ranks rounded values and breaks ties by order, so a row within
 //   one rounding step of the cut is kept too.
+// - A named climb places once, by its best effort, and among equal bests by
+//   the ride it was first climbed on. Each year keeps both for every name
+//   that places in any year.
 //
 // A ride that only ranks still reaches the page with no track, the same as
 // it did when every ride was read.
@@ -34,7 +37,7 @@ export interface CandidateOptions {
 const WINDOW_MONTHS = 12;
 
 /**
- * Half a rounding step of each ranked measure, rounded up: the page shows
+ * One rounding step of each ranked measure, rounded up: the page ranks
  * distance to a hundredth of a mile, climbing to the foot, time to the second
  * and power to the watt.
  */
@@ -42,9 +45,15 @@ const MARGIN = { distanceM: 20, elevationM: 1, movingS: 1, watts: 1 };
 
 function common({ ranked, durations }: CandidateOptions): RawBuilder<unknown> {
   return sql`
-    with outdoor as (
+    with outdoor as materialized (
       select
-        activity_feed.*,
+        activity_id,
+        started_at,
+        power_source,
+        distance_m,
+        elevation_m,
+        moving_s,
+        average_watts,
         case
           when substr(started_at, 6, 5) in ('12-31', '01-01') then activity_id
           else substr(started_at, 1, 4)
@@ -68,55 +77,43 @@ function common({ ranked, durations }: CandidateOptions): RawBuilder<unknown> {
       from power_points
       where watts >= top - ${MARGIN.watts}
     ),
-    climb_points as (
-      select
-        c.activity_id,
-        c.position,
-        c.gain_m,
-        c.name,
-        o.started_at,
-        o.bucket,
-        max(c.gain_m) over (partition by c.name, o.bucket) as name_best,
-        row_number() over (
-          partition by c.name, o.bucket order by o.started_at, c.position
-        ) as name_order,
-        nth_value(c.gain_m, ${ranked}) over (
-          partition by c.name is null, o.bucket
-          order by c.gain_m desc
-          rows between unbounded preceding and unbounded following
-        ) as unnamed_cut
+    climb_points as materialized (
+      select c.activity_id, c.position, c.gain_m, c.name, o.started_at, o.bucket
       from activity_climb c
       join outdoor o on o.activity_id = c.activity_id
     ),
-    name_bests as (
-      select
-        name,
-        bucket,
-        name_best,
-        nth_value(name_best, ${ranked}) over (
-          partition by bucket
-          order by name_best desc
-          rows between unbounded preceding and unbounded following
-        ) as cut
+    unnamed_climbs as (
+      select activity_id, position, gain_m, name, started_at
       from (
-        select distinct name, bucket, name_best
+        select
+          climb_points.*,
+          ${cut("gain_m", ranked)} as cut
         from climb_points
-        where name is not null
+        where name is null
       )
+      where cut is null or gain_m >= cut
+    ),
+    -- A name's best in each year, and the ride it was first climbed on that
+    -- year, which is where the page's list places it among equal bests.
+    name_years as (
+      select name, bucket, max(gain_m) as best, min(started_at) as first_at
+      from climb_points
+      where name is not null
+      group by name, bucket
     ),
     kept_names as (
-      select distinct name from name_bests
-      where cut is null or name_best >= cut
+      select distinct name
+      from (select name, best, ${cut("best", ranked)} as cut from name_years)
+      where cut is null or best >= cut
     ),
     climbs as (
-      select activity_id, position, gain_m, name, started_at
-      from climb_points
-      where (
-        name is null and (unnamed_cut is null or gain_m >= unnamed_cut)
-      ) or (
-        name in (select name from kept_names)
-        and (gain_m = name_best or name_order = 1)
-      )
+      select * from unnamed_climbs
+      union all
+      select p.activity_id, p.position, p.gain_m, p.name, p.started_at
+      from climb_points p
+      join name_years y on y.name = p.name and y.bucket = p.bucket
+      where p.name in (select name from kept_names)
+        and (p.gain_m = y.best or p.started_at = y.first_at)
     ),
     ranked_rides as (
       select
@@ -194,18 +191,23 @@ export async function queryCandidates(
       null as duration_s, null as watts,
       null as position, null as gain_m, null as climb_name
     from activity_feed
-    where sport = 'ride' and (
-      started_at >= (select at from window_start)
-      or started_at >= (select at from before_window)
-      or activity_id in (
-        select activity_id from ranked_rides
-        where (distance_cut is null or distance_m >= distance_cut - ${MARGIN.distanceM})
-          or (elevation_cut is null or elevation_m >= elevation_cut - ${MARGIN.elevationM})
-          or (moving_cut is null or moving_s >= moving_cut - ${MARGIN.movingS})
-          or (power_source = 'measured' and average_watts >= watts_top - ${MARGIN.watts})
-      )
-      or activity_id in (select activity_id from power)
-      or activity_id in (select activity_id from climbs)
+    where activity_id in (
+      select activity_id from activity_feed
+      where sport = 'ride'
+        and started_at >= coalesce(
+          (select at from before_window),
+          (select at from window_start)
+        )
+      union
+      select activity_id from ranked_rides
+      where (distance_cut is null or distance_m >= distance_cut - ${MARGIN.distanceM})
+        or (elevation_cut is null or elevation_m >= elevation_cut - ${MARGIN.elevationM})
+        or (moving_cut is null or moving_s >= moving_cut - ${MARGIN.movingS})
+        or (power_source = 'measured' and average_watts >= watts_top - ${MARGIN.watts})
+      union
+      select activity_id from power
+      union
+      select activity_id from climbs
     )
     union all
     select
