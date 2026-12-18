@@ -21,6 +21,7 @@ export interface QueryObservation {
   server: number;
   rowsRead: number;
   bytes: number;
+  region: string;
 }
 
 let observer: ((query: QueryObservation) => void) | undefined;
@@ -53,6 +54,9 @@ class D1Connection implements DatabaseConnection {
       wall: performance.now() - start,
       server: results.meta.duration,
       rowsRead: results.meta.rows_read,
+      region: String(
+        (results.meta as Record<string, unknown>).served_by_region ?? "",
+      ),
       bytes: JSON.stringify(results.results).length,
     });
 
