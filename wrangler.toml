@@ -78,9 +78,6 @@ binding = "CF_VERSION_METADATA"
 [previews.cache]
 enabled = true
 
-[previews.placement]
-region = "aws:us-west-1"
-
 [previews.observability]
 enabled = true
 
