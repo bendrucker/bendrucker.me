@@ -6,7 +6,8 @@ import {
 } from "kysely";
 import type { Database } from "../db";
 
-const ROW_ID = 1;
+/** The one row the sync state lives in. */
+export const SYNC_STATE_ROW = 1;
 
 export interface SyncState {
   version: number;
@@ -21,7 +22,7 @@ export async function readSyncState(
   return db
     .selectFrom("syncState")
     .select(["version", "payloadHash", "changedAt"])
-    .where("id", "=", ROW_ID)
+    .where("id", "=", SYNC_STATE_ROW)
     .executeTakeFirst();
 }
 
@@ -44,7 +45,7 @@ export function recordSync(
       syncedAt: now,
       ...(changed ? { version: sql<number>`version + 1`, changedAt: now } : {}),
     })
-    .where("id", "=", ROW_ID)
+    .where("id", "=", SYNC_STATE_ROW)
     .returning("version");
 }
 

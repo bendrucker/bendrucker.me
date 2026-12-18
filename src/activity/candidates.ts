@@ -159,20 +159,40 @@ function cut(column: string, ranked: number): RawBuilder<unknown> {
   )`;
 }
 
+type CandidateRow =
+  | ({ kind: "ride" } & RideRow)
+  | ({ kind: "power" } & PowerCurvePoint)
+  | ({ kind: "climb"; climbName: string | null } & Omit<ClimbRow, "name">);
+
+export interface Candidates {
+  /**
+   * Every ride in the last year, the newest few before it for the log's first
+   * page boundary, and every outdoor ride that can place in a ranked list or
+   * that a kept power point or climb belongs to.
+   */
+  rides: RideRow[];
+  curve: PowerCurvePoint[];
+  /** In the order the page reads them: a named climb's earliest effort first. */
+  climbs: ClimbRow[];
+}
+
 /**
- * Every ride in the last year, the newest few before it for the log's first
- * page boundary, and every outdoor ride that can place in a ranked list or
- * that a kept power point or climb belongs to.
+ * One statement, so the ranking runs once and the three sets cost one round
+ * trip. They share no columns, so each row carries every set's and leaves the
+ * other sets' null.
  */
-export async function queryCandidateRides(
+export async function queryCandidates(
   db: Kysely<Database>,
   options: CandidateOptions,
-): Promise<RideRow[]> {
-  const { rows } = await sql<RideRow>`
+): Promise<Candidates> {
+  const { rows } = await sql<CandidateRow>`
     ${common(options)}
     select
-      activity_id, strava_id, name, sport, started_at, timezone, distance_m,
-      moving_s, elevation_m, average_watts, power_source, indoor, updated_at
+      'ride' as kind, activity_id, strava_id, name, sport, started_at,
+      timezone, distance_m, moving_s, elevation_m, average_watts,
+      power_source, indoor, updated_at,
+      null as duration_s, null as watts,
+      null as position, null as gain_m, null as climb_name
     from activity_feed
     where sport = 'ride' and (
       started_at >= (select at from window_start)
@@ -187,30 +207,24 @@ export async function queryCandidateRides(
       or activity_id in (select activity_id from power)
       or activity_id in (select activity_id from climbs)
     )
+    union all
+    select
+      'power', activity_id, null, null, null, null, null, null, null, null,
+      null, null, null, null, duration_s, watts, null, null, null
+    from power
+    union all
+    select
+      'climb', activity_id, null, null, null, started_at, null, null, null,
+      null, null, null, null, null, null, null, position, gain_m, name
+    from climbs
+    order by kind, started_at, position
   `.execute(db);
-  return rows;
-}
 
-export async function queryCandidatePower(
-  db: Kysely<Database>,
-  options: CandidateOptions,
-): Promise<PowerCurvePoint[]> {
-  const { rows } = await sql<PowerCurvePoint>`
-    ${common(options)}
-    select activity_id, duration_s, watts from power
-  `.execute(db);
-  return rows;
-}
-
-/** In the order the page reads them: a named climb's earliest effort first. */
-export async function queryCandidateClimbs(
-  db: Kysely<Database>,
-  options: CandidateOptions,
-): Promise<ClimbRow[]> {
-  const { rows } = await sql<ClimbRow>`
-    ${common(options)}
-    select activity_id, position, gain_m, name from climbs
-    order by started_at, position
-  `.execute(db);
-  return rows;
+  const candidates: Candidates = { rides: [], curve: [], climbs: [] };
+  for (const row of rows) {
+    if (row.kind === "ride") candidates.rides.push(row);
+    else if (row.kind === "power") candidates.curve.push(row);
+    else candidates.climbs.push({ ...row, name: row.climbName });
+  }
+  return candidates;
 }
