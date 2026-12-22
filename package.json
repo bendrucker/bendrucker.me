@@ -104,7 +104,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.1",
-    "vue-eslint-parser": "^10.4.2",
+    "vue-eslint-parser": "^10.5.1",
     "wrangler": "^4.173.1"
   },
   "overrides": {
