@@ -1,8 +1,8 @@
-diff --git a/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js b/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
-index c66cfdb..5d11e6d 100644
---- a/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
-+++ b/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
-@@ -670,7 +670,7 @@ function createHMRHandlerForRunner(runner) {
+diff --git a/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js b/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
+index 7f6636f..a250bef 100644
+--- a/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
++++ b/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner-legacy.js
+@@ -705,7 +705,7 @@ function createHMRHandlerForRunner(runner) {
  			case "full-reload": {
  				let { triggeredBy } = payload, clearEntrypointUrls = triggeredBy ? getModulesEntrypoints(runner, getModulesByFile(runner, slash(triggeredBy))) : findAllEntrypoints(runner);
  				if (!clearEntrypointUrls.size) break;
@@ -11,7 +11,7 @@ index c66cfdb..5d11e6d 100644
  				for (let url of clearEntrypointUrls) try {
  					await runner.import(url);
  				} catch (err) {
-@@ -692,6 +692,16 @@ function createHMRHandlerForRunner(runner) {
+@@ -727,6 +727,16 @@ function createHMRHandlerForRunner(runner) {
  		}
  	});
  }
@@ -28,11 +28,11 @@ index c66cfdb..5d11e6d 100644
  function getModulesByFile(runner, file) {
  	let nodes = runner.evaluatedModules.getModulesByFile(file);
  	return nodes ? [...nodes].map((node) => node.id) : [];
-diff --git a/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js b/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
-index 332f112..0861eac 100644
---- a/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
-+++ b/node_modules/@astrojs/cloudflare/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
-@@ -838,7 +838,7 @@ function createHMRHandlerForRunner(runner) {
+diff --git a/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js b/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
+index 187e8b3..45541d5 100644
+--- a/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
++++ b/node_modules/@cloudflare/vite-plugin/dist/workers/runner-worker/module-runner.js
+@@ -876,7 +876,7 @@ function createHMRHandlerForRunner(runner) {
  			case "full-reload": {
  				let { triggeredBy } = payload, clearEntrypointUrls = triggeredBy ? getModulesEntrypoints(runner, getModulesByFile(runner, slash(triggeredBy))) : findAllEntrypoints(runner);
  				if (!clearEntrypointUrls.size) break;
@@ -41,7 +41,7 @@ index 332f112..0861eac 100644
  				for (let url of clearEntrypointUrls) {
  					if (runner.isClosed()) break;
  					try {
-@@ -865,6 +865,16 @@ function createHMRHandlerForRunner(runner) {
+@@ -903,6 +903,16 @@ function createHMRHandlerForRunner(runner) {
  		}
  	});
  }
