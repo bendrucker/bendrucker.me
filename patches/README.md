@@ -27,7 +27,7 @@ workerd doesn't need a reload to see the new store. Astro invalidates the data s
 
 ## Maintenance
 
-A dependency bump that moves the patched code fails `npm install`. Regenerate the patch against the new version with `npx patch-package <package>` or delete it. The plugin is nested under the adapter, so its name is `@astrojs/cloudflare/@cloudflare/vite-plugin`.
+A dependency bump that moves the patched code fails `npm install`. Regenerate the patch against the new version with `npx patch-package <package>` or delete it. When npm nests the plugin under the adapter, its name is `@astrojs/cloudflare/@cloudflare/vite-plugin`.
 
 `patch-package` cannot apply an edited patch over the previous version of it, and a new worktree starts from its base's patched `node_modules`. After a patch changes, reinstall that package wherever the old one was applied:
 
