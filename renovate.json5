@@ -1,0 +1,50 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["local>bendrucker/renovate-config:application", "schedule:weekly"],
+  // The weekly window fits one run, which the default of 2 PRs an hour would
+  // leave mostly unused.
+  prHourlyLimit: 0,
+  // The ruleset on main doesn't need an up-to-date branch, so rebasing on every
+  // merge would only rerun CI.
+  rebaseWhen: "conflicted",
+  // Has npm enforce minimumReleaseAge while it refreshes the lockfile. Without
+  // it, Renovate holds the refresh for approval on the dashboard.
+  minimumReleaseAgePackageManagerSync: true,
+  terraform: {
+    // The refresh is one PR across managers, and Terraform can't enforce the
+    // release age, so its lockfile would hold back npm's.
+    lockFileMaintenance: { enabled: false },
+  },
+  packageRules: [
+    {
+      groupName: "astro",
+      matchPackageNames: ["astro", "@astrojs/**"],
+    },
+    {
+      // oxfmt and astro both depend on compiler-rs 0.5.
+      matchPackageNames: ["@astrojs/compiler-rs"],
+      allowedVersions: "<0.6",
+    },
+    {
+      groupName: "oxlint",
+      matchPackageNames: ["oxlint", "eslint-plugin-oxlint"],
+    },
+    {
+      // Two copies of @vue/compiler-core have enums that don't match, which
+      // fails the type-aware lint rules.
+      groupName: "vue",
+      matchPackageNames: ["vue", "@vue/**"],
+    },
+    {
+      // TypeScript 7 ships no JS compiler API, which @astrojs/check and
+      // typescript-eslint both require.
+      matchPackageNames: ["typescript"],
+      allowedVersions: "<7",
+    },
+    {
+      // A merge to terraform/ applies it.
+      matchFileNames: ["terraform/**"],
+      automerge: false,
+    },
+  ],
+}

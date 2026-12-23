@@ -44,11 +44,11 @@ jobs:
     name: migrations
     # Matches the cloudflare job so the two never disagree.
     #
-    # A Dependabot pull request gets no preview deployment. The PR author is
-    # what identifies one: `github.actor` is whoever pushed last, so a fixup
-    # commit on a Dependabot branch would opt it back in and deploy a branch
+    # A dependency bot's pull request gets no preview deployment. The PR author
+    # is what identifies one: `github.actor` is whoever pushed last, so a fixup
+    # commit on a bot's branch would opt it back in and deploy a branch
     # automerge is about to delete.
-    if: (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]') || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
+    if: (github.event_name == 'pull_request' && !contains(fromJSON('["dependabot[bot]", "renovate[bot]"]'), github.event.pull_request.user.login)) || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -93,7 +93,7 @@ jobs:
   cloudflare:
     name: ${{ matrix.name }}
     needs: migrate
-    if: (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]') || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
+    if: (github.event_name == 'pull_request' && !contains(fromJSON('["dependabot[bot]", "renovate[bot]"]'), github.event.pull_request.user.login)) || (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
