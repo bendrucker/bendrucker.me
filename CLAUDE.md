@@ -506,10 +506,10 @@ committed. `postinstall` runs `wrangler types` in each after `patch-package`,
 and `build` regenerates the root one, so run `npm run types:generate` only after
 editing a `wrangler.toml` without reinstalling.
 
-Committing them made every `wrangler` bump need a types commit on Dependabot's
-branch. Dependabot stops rebasing a branch carrying someone else's commit, so the
+Committing them made every `wrangler` bump need a types commit on the bot's
+branch. Renovate stops rebasing a branch carrying someone else's commit, so the
 next lockfile change on `main` left the bump conflicting until it was redone by
-hand. Untracked, a bump is Dependabot's own commit alone, and it rebases and
+hand. Untracked, a bump is Renovate's own commit alone, and it rebases and
 auto-merges like any other. The cost is that a bump's type changes no longer
 show in its diff; `astro check`, `lint:types`, and the `types` job's `tsc` run
 against the regenerated file instead.

@@ -15,8 +15,8 @@ permissions:
 
 jobs:
   previews:
-    # deploy.yml's guard: a Dependabot pull request never had one.
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # deploy.yml's guard: a dependency bot's pull request never had one.
+    if: ${{ !contains(fromJSON('["dependabot[bot]", "renovate[bot]"]'), github.event.pull_request.user.login) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
