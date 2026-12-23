@@ -60,7 +60,7 @@
     "remark-toc": "^9.0.0",
     "shiki": "^4.4.3",
     "tailwindcss": "^4.3.5",
-    "vue": "^3.5.45",
+    "vue": "^3.5.47",
     "zod": "^4.6.6"
   },
   "devDependencies": {
