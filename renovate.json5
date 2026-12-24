@@ -17,13 +17,10 @@
   },
   packageRules: [
     {
+      // astro and oxfmt each accept only certain minors of compiler-rs, so
+      // moving one alone can fail the install.
       groupName: "astro",
-      matchPackageNames: ["astro", "@astrojs/**"],
-    },
-    {
-      // oxfmt and astro both depend on compiler-rs 0.5.
-      matchPackageNames: ["@astrojs/compiler-rs"],
-      allowedVersions: "<0.6",
+      matchPackageNames: ["astro", "@astrojs/**", "oxfmt"],
     },
     {
       groupName: "oxlint",
