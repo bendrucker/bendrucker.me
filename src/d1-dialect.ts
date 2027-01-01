@@ -13,7 +13,20 @@ import {
   type QueryCompiler,
   type QueryResult,
 } from "kysely";
-import { recordQuery } from "./middleware/timing";
+
+type QueryObserver = (wallMs: number, sqlMs: number | undefined) => void;
+
+let observeQuery: QueryObserver | undefined;
+
+/**
+ * Reports each query's wall time and D1's own SQL time. The site's middleware
+ * sets it to collect Server-Timing; the github worker, which shares this
+ * module, never does. Set once per isolate, since the dialect has no request
+ * of its own to carry it.
+ */
+export function setQueryObserver(observer: QueryObserver): void {
+  observeQuery = observer;
+}
 
 interface D1DialectConfig {
   database: D1Database;
@@ -32,7 +45,7 @@ class D1Connection implements DatabaseConnection {
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
-    recordQuery(performance.now() - started, results.meta.duration);
+    observeQuery?.(performance.now() - started, results.meta.duration);
 
     return {
       insertId: BigInt(results.meta.last_row_id),

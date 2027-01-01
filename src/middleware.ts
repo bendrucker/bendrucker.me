@@ -2,6 +2,7 @@ import type { APIContext, MiddlewareHandler } from "astro";
 import { sequence } from "astro:middleware";
 import { env } from "cloudflare:workers";
 import { readActivityVersions } from "./activity/feed";
+import { setQueryObserver } from "./d1-dialect";
 import { getDb, readTimestamp } from "./db";
 import {
   activityCachePolicy,
@@ -17,6 +18,7 @@ import { trackDegraded } from "./middleware/degraded";
 import { prefersMarkdown } from "./middleware/negotiate";
 import {
   addServerTiming,
+  recordQuery,
   serverTiming,
   trackTimings,
 } from "./middleware/timing";
@@ -123,6 +125,8 @@ const markdown: MiddlewareHandler = async (context, next) => {
   addVary(response.headers, "Accept");
   return response;
 };
+
+setQueryObserver(recordQuery);
 
 const timing: MiddlewareHandler = async (context, next) => {
   if (context.isPrerendered) return next();
