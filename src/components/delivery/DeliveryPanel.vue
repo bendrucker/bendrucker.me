@@ -316,7 +316,7 @@ const DELIVERY_LABEL = {
             <dt class="opacity-60">D1 SQL</dt>
             <dd>{{ formatMs(split.sql) }}</dd>
           </template>
-          <dt class="opacity-60">Network &amp; queueing</dt>
+          <dt class="opacity-60">Everything else</dt>
           <dd>{{ formatMs(network) }}</dd>
         </dl>
         <p
@@ -330,7 +330,8 @@ const DELIVERY_LABEL = {
         </p>
         <p v-else-if="split.app !== undefined" class="mt-1 opacity-60">
           Workers only advance their clock across I/O, so Worker time is waiting
-          on D1 and other bindings; pure rendering reads as zero.
+          on D1 and other bindings. Everything else is the network round trip, a
+          cold start, and rendering on the CPU, which the Worker can't time.
         </p>
         <p
           v-if="split.edge === undefined && split.app === undefined"
