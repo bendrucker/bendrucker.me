@@ -43,6 +43,14 @@ describe("remarkCodeTabs", () => {
     }
   });
 
+  it("puts the tabs after the panels, in the order they are read", async () => {
+    const html = await render(go, js);
+
+    expect(html.indexOf('role="tablist"')).toBeGreaterThan(
+      html.lastIndexOf('role="tabpanel"'),
+    );
+  });
+
   it("highlights every panel", async () => {
     const html = await render(go, js);
 

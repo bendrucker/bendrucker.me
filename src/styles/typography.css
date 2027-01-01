@@ -71,7 +71,8 @@
     }
 
     .astro-code code {
-      @apply flex-[1_0_100%] bg-inherit p-0;
+      /* The end padding lets a long line scroll clear of the copy button. */
+      @apply flex-[1_0_100%] bg-inherit p-0 pe-16;
     }
 
     blockquote {
@@ -132,62 +133,75 @@
   }
 
   /* ===== Tabbed code blocks (src/markdown/codeTabs.ts) =====
+     The tabs hang under the code like a drawer. Every panel takes the height
+     of the tallest, so the drawer holds still as the tabs switch.
+
      Without scripting, and in print, the tabs go and every panel shows under
      its own label. */
   .code-tabs {
     @apply my-[1.7em];
+    container-type: inline-size;
 
-    [role="tablist"] {
-      /* The end margin is the copy button's, which the script puts in this row. */
-      @apply me-20 mb-2 hidden flex-wrap gap-1 max-sm:gap-0;
-    }
-
-    [role="tab"] {
-      @apply rounded px-2 py-1 font-mono text-xs leading-4 text-foreground/70 hover:text-foreground aria-selected:bg-muted aria-selected:font-bold aria-selected:text-foreground max-sm:px-1.5;
-    }
-
-    /* On a narrow screen, only the open tab has room for its full label. */
-    [aria-selected="true"] .code-tabs-short {
-      @apply hidden;
-    }
-
-    [aria-selected="false"] {
-      .code-tabs-full {
-        @apply max-sm:hidden;
-      }
-
-      .code-tabs-short {
-        @apply sm:hidden;
-      }
+    .astro-code {
+      @apply my-0!;
     }
 
     .code-tabs-label {
       @apply mt-4 mb-2 font-mono text-xs font-bold;
     }
 
-    .astro-code {
-      @apply my-0;
+    [role="tablist"] {
+      @apply hidden flex-wrap gap-1 rounded-b-md border border-t-0 bg-muted/40 p-1.5;
     }
 
-    .copy-code {
-      --file-name-offset: -2.0625rem;
+    [role="tab"] {
+      @apply rounded px-2 py-1 font-mono text-xs leading-4 text-foreground/70 hover:text-foreground aria-selected:bg-muted aria-selected:font-bold aria-selected:text-foreground;
     }
 
-    /* A file name puts 2rem between the tabs and the block, in place of 0.5rem. */
-    .mt-8 .copy-code {
-      --file-name-offset: -3.5625rem;
+    .code-tabs-short {
+      @apply hidden;
+    }
+  }
+
+  /* A narrow block only has room for the open tab's full label. */
+  @container (width < 30rem) {
+    .code-tabs [aria-selected="false"] {
+      .code-tabs-short {
+        @apply inline;
+      }
+
+      .code-tabs-full {
+        @apply hidden;
+      }
     }
   }
 
   @media screen and (scripting: enabled) {
+    .code-tabs,
+    .code-tabs [role="tabpanel"],
+    .code-tabs [role="tabpanel"] > div {
+      @apply grid grid-cols-[minmax(0,1fr)];
+    }
+
     .code-tabs {
       [role="tablist"] {
         @apply flex;
       }
 
-      .code-tabs-label,
-      [role="tabpanel"]:not([data-selected]) {
+      .astro-code {
+        @apply rounded-b-none;
+      }
+
+      .code-tabs-label {
         @apply hidden;
+      }
+
+      [role="tabpanel"] {
+        @apply col-start-1 row-start-1;
+      }
+
+      [role="tabpanel"]:not([data-selected]) {
+        @apply invisible;
       }
     }
   }
