@@ -2,6 +2,7 @@ import type { APIContext, MiddlewareHandler } from "astro";
 import { sequence } from "astro:middleware";
 import { env } from "cloudflare:workers";
 import { readActivityVersions } from "./activity/feed";
+import { setQueryObserver } from "./d1-dialect";
 import { getDb, readTimestamp } from "./db";
 import {
   activityCachePolicy,
@@ -15,6 +16,13 @@ import {
 } from "./middleware/cache";
 import { trackDegraded } from "./middleware/degraded";
 import { prefersMarkdown } from "./middleware/negotiate";
+import {
+  addServerTiming,
+  recordQuery,
+  serverTiming,
+  span,
+  trackTimings,
+} from "./middleware/timing";
 import { MARKDOWN_CONTENT_TYPE, representationFor } from "./representations";
 
 const cache: MiddlewareHandler = async (context, next) => {
@@ -25,7 +33,9 @@ const cache: MiddlewareHandler = async (context, next) => {
     isActivityPath(context.url.pathname);
 
   if (conditional) {
-    const validators = await activityValidators(context);
+    const validators = await span("Cache validators", async () =>
+      activityValidators(context),
+    );
     context.cache.set({ ...activityCachePolicy(new Date()), ...validators });
 
     if (unchanged(context.request.headers, validators)) {
@@ -39,7 +49,9 @@ const cache: MiddlewareHandler = async (context, next) => {
     }
   }
 
-  const { value: response, degraded } = await trackDegraded(async () => next());
+  const { value: response, degraded } = await trackDegraded(async () =>
+    span("Render", async () => next()),
+  );
   if (method !== "GET" && method !== "HEAD") return response;
   if (context.isPrerendered) return response;
 
@@ -119,7 +131,20 @@ const markdown: MiddlewareHandler = async (context, next) => {
   return response;
 };
 
-export const onRequest = sequence(cache, markdown);
+setQueryObserver(recordQuery);
+
+const timing: MiddlewareHandler = async (context, next) => {
+  if (context.isPrerendered) return next();
+  const {
+    value: response,
+    timings,
+    totalMs,
+  } = await trackTimings(async () => next());
+  addServerTiming(response.headers, serverTiming(timings, totalMs, new Date()));
+  return response;
+};
+
+export const onRequest = sequence(timing, cache, markdown);
 
 function addVary(headers: Headers, value: string): void {
   const existing = headers.get("Vary");

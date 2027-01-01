@@ -14,6 +14,23 @@ import {
   type QueryResult,
 } from "kysely";
 
+type QueryObserver = (
+  startedAt: number,
+  wallMs: number,
+  sqlMs: number | undefined,
+  sql: string,
+) => void;
+
+let observeQuery: QueryObserver | undefined;
+
+/**
+ * Reports each query's wall time and D1's own SQL time. There is one observer
+ * per isolate, since the dialect has no request of its own to carry it.
+ */
+export function setQueryObserver(observer: QueryObserver): void {
+  observeQuery = observer;
+}
+
 interface D1DialectConfig {
   database: D1Database;
 }
@@ -26,10 +43,17 @@ class D1Connection implements DatabaseConnection {
   }
 
   async executeQuery<R>(compiledQuery: CompiledQuery): Promise<QueryResult<R>> {
+    const started = performance.now();
     const results = await this.#database
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
+    observeQuery?.(
+      started,
+      performance.now() - started,
+      results.meta.duration,
+      compiledQuery.sql,
+    );
 
     return {
       insertId: BigInt(results.meta.last_row_id),

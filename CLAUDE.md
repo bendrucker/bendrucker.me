@@ -520,15 +520,16 @@ by that name.
 
 ## Infrastructure
 
-`terraform/` is a Terraform root holding the apex A record and the apex→www redirect
-ruleset. `.github/workflows/terraform.yml` plans it on pull requests and applies
+`terraform/` is a Terraform root holding the apex A record, the apex→www redirect
+ruleset, and a response header rule that appends Cloudflare's edge, origin and
+Worker timings to `Server-Timing`. `.github/workflows/terraform.yml` plans it on pull requests and applies
 it on merge to `main`, through bendrucker/infrastructure's reusable
 `terraform-run.yml`, with state in S3. There is no local apply path.
 `terraform fmt`, `terraform validate`, and `terraform init -backend=false` all
 work locally.
 
-Its Cloudflare token covers Zone Read, DNS Write, and Dynamic URL Redirects
-Write on the `bendrucker.me` zone. Account-scoped resources (Workers, R2, D1)
+Its Cloudflare token covers Zone Read, DNS Write, Dynamic URL Redirects Write,
+and Zone Transform Rules Write on the `bendrucker.me` zone. Account-scoped resources (Workers, R2, D1)
 need a wider token, minted in
 [bendrucker/infrastructure](https://github.com/bendrucker/infrastructure), which
 also creates the roles these runs assume and holds the zone and its other

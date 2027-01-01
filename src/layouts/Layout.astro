@@ -176,6 +176,10 @@ const structuredData = pubDatetime
     <script is:inline src={toggleThemeURL}></script>
     <script is:inline src={faviconThemeURL} defer></script>
     <script is:inline src={relativeTimeURL} defer></script>
+    <script>
+      import { installDeliveryPanel } from "@/delivery/loader";
+      installDeliveryPanel();
+    </script>
   </head>
   <body>
     <Header variant={headerVariant} />
