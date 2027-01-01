@@ -1,9 +1,8 @@
 /**
  * `/cdn-cgi/trace` is served by every Cloudflare-proxied hostname but has no
- * published contract, so nothing here assumes a field is present or well
- * formed. An unknown key is kept, a missing one reads as undefined, and a body
- * that isn't `key=value` lines at all (the dev server's 404 page, a captive
- * portal) parses to nothing rather than to garbage.
+ * published contract, so every named field is optional. Unknown keys are kept
+ * in `fields`. A body without a `colo` line (the dev server's 404 page, a
+ * captive portal) parses to nothing.
  */
 export interface Trace {
   colo?: string;
@@ -46,7 +45,6 @@ export function parseTrace(body: string): Trace | undefined {
     fields[key] = value.trim();
   }
 
-  // A trace without its colo is not one worth showing.
   if (fields.colo === undefined || fields.colo === "") return undefined;
 
   const trace: Trace = { fields };

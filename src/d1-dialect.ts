@@ -19,10 +19,8 @@ type QueryObserver = (wallMs: number, sqlMs: number | undefined) => void;
 let observeQuery: QueryObserver | undefined;
 
 /**
- * Reports each query's wall time and D1's own SQL time. The site's middleware
- * sets it to collect Server-Timing; the github worker, which shares this
- * module, never does. Set once per isolate, since the dialect has no request
- * of its own to carry it.
+ * Reports each query's wall time and D1's own SQL time. There is one observer
+ * per isolate, since the dialect has no request of its own to carry it.
  */
 export function setQueryObserver(observer: QueryObserver): void {
   observeQuery = observer;

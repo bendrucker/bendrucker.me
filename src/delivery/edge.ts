@@ -22,8 +22,7 @@ export type EdgeCf = z.infer<typeof cfSchema>;
 
 /**
  * What the debug endpoint returns. It carries no IP and no location finer
- * than the country: the panel already has the IP from trace, and the
- * endpoint's job is the transport.
+ * than the country: the panel already has the IP from trace.
  */
 export interface EdgeReport {
   ray?: string;

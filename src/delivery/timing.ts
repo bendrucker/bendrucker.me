@@ -71,7 +71,7 @@ const LABELS: Record<PhaseKey, string> = {
   load: "Load",
 };
 
-/** Under a millisecond is a phase that didn't happen, rounded. */
+/** A phase that rounds to 0 ms is treated as one that didn't happen. */
 const NOISE_MS = 0.5;
 
 /**
@@ -147,9 +147,9 @@ export function connectionReused(nav: NavigationTiming): boolean {
  * the Worker less its origin fetch. `cdn-cache` carries the cache status in
  * its description.
  *
- * The rest are the site's own, from `src/middleware/timing.ts`: `app` is the
- * Worker's time to headers, `d1` its wait on D1 with the query count in the
- * description, `d1-sql` D1's own execution time, and `rendered` when it ran.
+ * The rest are the site's own: `app` is the Worker's time to headers, `d1` its
+ * wait on D1 with the query count in the description, `d1-sql` D1's own
+ * execution time, and `rendered` when it ran.
  */
 export interface EdgeSplit {
   cache?: string;
@@ -202,11 +202,11 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
 }
 
 /**
- * The browser's wait for the first byte, less the time the server says it
- * spent, is the round trip plus whatever queued on the way. Cloudflare's
- * `edge` is the better subtrahend since it includes the Worker; the Worker's
- * own `app` misses the time before it started. Undefined with neither, or
- * when the response is a cached copy whose metrics describe an older request.
+ * The browser's wait for the first byte less the server's reported time, which
+ * leaves the round trip plus any queueing. Subtracts Cloudflare's `edge`, which
+ * includes the Worker, and otherwise `app`, which misses the time before the
+ * Worker started. A cached response's `app` describes an older request, so it
+ * is ignored. Undefined when neither applies.
  */
 export function networkShare(
   waitMs: number,

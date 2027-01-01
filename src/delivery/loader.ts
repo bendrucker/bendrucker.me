@@ -1,5 +1,4 @@
-// Loaded on every page, so it stays a key listener and nothing else. The panel,
-// Vue with it, is fetched the first time someone asks for it.
+// Loaded on every page, so it stays a key listener and nothing else.
 
 const TOGGLE_KEY = "`";
 
