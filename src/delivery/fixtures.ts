@@ -1,4 +1,5 @@
 import type { DeliverySnapshot } from "./collect";
+import type { Resource } from "./flame";
 import type { NavigationTiming } from "./timing";
 import { parseTrace } from "./trace";
 
@@ -63,6 +64,44 @@ export const sampleTrace = parseTrace(
   ].join("\n"),
 );
 
+export const sampleResources: Resource[] = [
+  {
+    name: "https://www.bendrucker.me/_astro/index.Cx2fLw.css",
+    initiatorType: "link",
+    start: 126.1,
+    end: 158.4,
+    transferSize: 17_020,
+  },
+  {
+    name: "https://www.bendrucker.me/_astro/toggle-theme.B1u0.js",
+    initiatorType: "script",
+    start: 126.4,
+    end: 149.9,
+    transferSize: 1_310,
+  },
+  {
+    name: "https://www.bendrucker.me/_astro/ClientRouter.D9xk.js",
+    initiatorType: "script",
+    start: 127.0,
+    end: 171.2,
+    transferSize: 6_820,
+  },
+  {
+    name: "https://www.bendrucker.me/_astro/portrait.avif",
+    initiatorType: "img",
+    start: 164.8,
+    end: 262.5,
+    transferSize: 24_400,
+  },
+  {
+    name: "https://www.bendrucker.me/fonts/mono.woff2",
+    initiatorType: "css",
+    start: 172.3,
+    end: 221.7,
+    transferSize: 31_900,
+  },
+];
+
 export function sampleSnapshot(
   overrides: Partial<DeliverySnapshot> = {},
 ): DeliverySnapshot {
@@ -72,6 +111,7 @@ export function sampleSnapshot(
     fcp: 236.0,
     lcp: 318.4,
     serverTiming: [],
+    resources: sampleResources,
     trace: sampleTrace
       ? { state: "ok", value: sampleTrace }
       : { state: "loading" },

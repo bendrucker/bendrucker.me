@@ -49,8 +49,8 @@ function mount(): void {
       () => {
         // `loadEventEnd` is set once the load handlers have all returned.
         setTimeout(() => {
-          const { nav, serverTiming } = readNavigation();
-          Object.assign(snapshot, { nav, serverTiming });
+          const { nav, serverTiming, resources } = readNavigation();
+          Object.assign(snapshot, { nav, serverTiming, resources });
         }, 0);
       },
       { once: true },

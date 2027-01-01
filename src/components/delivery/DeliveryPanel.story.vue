@@ -36,6 +36,18 @@ const workerMetrics = (renderedAt: number) => [
   { name: "app", duration: 212.4, description: "" },
   { name: "d1", duration: 181.3, description: "2 queries" },
   { name: "d1-sql", duration: 11.8, description: "" },
+  { name: "span", duration: 61.2, description: "0.4|Cache validators|" },
+  {
+    name: "span",
+    duration: 60.8,
+    description: "0.6|D1 select sync_state|1.9 ms executing",
+  },
+  { name: "span", duration: 150.6, description: "61.8|Render|" },
+  {
+    name: "span",
+    duration: 120.5,
+    description: "62.0|D1 with candidates|9.9 ms executing",
+  },
   {
     name: "rendered",
     duration: 0,

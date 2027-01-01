@@ -14,7 +14,12 @@ import {
   type QueryResult,
 } from "kysely";
 
-type QueryObserver = (wallMs: number, sqlMs: number | undefined) => void;
+type QueryObserver = (
+  startedAt: number,
+  wallMs: number,
+  sqlMs: number | undefined,
+  sql: string,
+) => void;
 
 let observeQuery: QueryObserver | undefined;
 
@@ -43,7 +48,12 @@ class D1Connection implements DatabaseConnection {
       .prepare(compiledQuery.sql)
       .bind(...compiledQuery.parameters)
       .all();
-    observeQuery?.(performance.now() - started, results.meta.duration);
+    observeQuery?.(
+      started,
+      performance.now() - started,
+      results.meta.duration,
+      compiledQuery.sql,
+    );
 
     return {
       insertId: BigInt(results.meta.last_row_id),

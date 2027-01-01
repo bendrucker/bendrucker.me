@@ -1,4 +1,5 @@
 import { type EdgeReport, edgeReportSchema } from "./edge";
+import type { Resource } from "./flame";
 import type { NavigationTiming, ServerTiming } from "./timing";
 import { type Trace, parseTrace } from "./trace";
 
@@ -24,6 +25,7 @@ export interface DeliverySnapshot {
   fcp?: number;
   lcp?: number;
   serverTiming: ServerTiming[];
+  resources: Resource[];
   trace: Loadable<Trace>;
   edge: Loadable<EdgeProbe>;
 }
@@ -33,7 +35,7 @@ export const EDGE_URL = "/debug/edge.json";
 
 export function readNavigation(): Pick<
   DeliverySnapshot,
-  "url" | "nav" | "timeOrigin" | "fcp" | "serverTiming"
+  "url" | "nav" | "timeOrigin" | "fcp" | "serverTiming" | "resources"
 > {
   const [entry] = performance.getEntriesByType("navigation");
   const paint = performance.getEntriesByName("first-contentful-paint").at(0);
@@ -44,6 +46,7 @@ export function readNavigation(): Pick<
       timeOrigin: performance.timeOrigin,
       fcp,
       serverTiming: [],
+      resources: readResources(),
     };
   }
   return {
@@ -52,7 +55,28 @@ export function readNavigation(): Pick<
     timeOrigin: performance.timeOrigin,
     fcp,
     serverTiming: copyServerTiming(entry.serverTiming),
+    resources: readResources(),
   };
+}
+
+// The panel's own probes are fetched after it opens and aren't part of the
+// page load.
+const PROBES = [TRACE_URL, EDGE_URL];
+const MAX_RESOURCES = 60;
+
+function readResources(): Resource[] {
+  return performance
+    .getEntriesByType("resource")
+    .filter((entry) => entry instanceof PerformanceResourceTiming)
+    .filter((entry) => !PROBES.some((probe) => entry.name.includes(probe)))
+    .slice(0, MAX_RESOURCES)
+    .map((entry) => ({
+      name: entry.name,
+      initiatorType: entry.initiatorType,
+      start: entry.startTime,
+      end: entry.responseEnd,
+      transferSize: entry.transferSize,
+    }));
 }
 
 function copyNavigation(entry: PerformanceNavigationTiming): NavigationTiming {

@@ -131,7 +131,26 @@ describe("edgeSplit", () => {
       { name: "other", duration: 1, description: "" },
     ]);
     expect(split).toEqual({ cache: "HIT", edge: 20, origin: 100, worker: 7 });
-    expect(networkShare(56.7, split, false)).toBeCloseTo(36.7);
+    expect(networkShare(156.7, split, false)).toBeCloseTo(36.7);
+  });
+
+  it("reads the zone rule's names and adds origin to edge", () => {
+    const split = edgeSplit([
+      { name: "cf-edge", duration: 4, description: "" },
+      { name: "cf-origin", duration: 30, description: "" },
+      { name: "cf-worker", duration: 0, description: "" },
+    ]);
+    expect(split).toEqual({ edge: 4, origin: 30, worker: 0 });
+    expect(networkShare(50, split, false)).toBe(16);
+  });
+
+  it("subtracts whichever server time is larger", () => {
+    const split = edgeSplit([
+      { name: "cf-edge", duration: 3, description: "" },
+      { name: "app", duration: 240, description: "" },
+    ]);
+    expect(networkShare(300, split, false)).toBe(60);
+    expect(networkShare(30, split, true)).toBe(27);
   });
 
   it("can't split a wait without an edge metric", () => {

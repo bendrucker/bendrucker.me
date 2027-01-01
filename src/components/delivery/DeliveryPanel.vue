@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { DeliverySnapshot } from "@/delivery/collect";
+import { buildFlame } from "@/delivery/flame";
 import {
-  type PhaseKey,
   connectionReused,
   edgeSplit,
   navigationDelivery,
   navigationMarkers,
-  navigationPhases,
-  networkShare,
   renderAge,
 } from "@/delivery/timing";
+import FlameGraph from "./FlameGraph.vue";
 import { normalizeProtocol } from "@/delivery/trace";
 
 const props = defineProps<{ snapshot: DeliverySnapshot }>();
@@ -19,39 +18,33 @@ const emit = defineEmits<{ close: [] }>();
 const revealIp = ref(false);
 
 const nav = computed(() => props.snapshot.nav);
-const phases = computed(() => (nav.value ? navigationPhases(nav.value) : []));
 const markers = computed(() =>
   navigationMarkers({ fcp: props.snapshot.fcp, lcp: props.snapshot.lcp }),
 );
-const scale = computed(() =>
-  Math.max(
-    1,
-    ...phases.value.map((p) => p.end),
-    ...markers.value.map((m) => m.at),
-  ),
-);
 
 const split = computed(() => edgeSplit(props.snapshot.serverTiming));
-const wait = computed(() => phases.value.find((p) => p.key === "wait"));
 const age = computed(() => {
   const { timeOrigin } = props.snapshot;
   if (timeOrigin === undefined || nav.value === undefined) return undefined;
   return renderAge(split.value, timeOrigin + nav.value.requestStart);
 });
-const network = computed(() =>
-  wait.value
-    ? networkShare(
-        wait.value.end - wait.value.start,
-        split.value,
-        age.value?.cached ?? false,
-      )
-    : undefined,
-);
 const cacheLabel = computed(() => {
   if (split.value.cache !== undefined) return split.value.cache;
   if (age.value) return age.value.cached ? "cached copy" : "fresh render";
   return "not exposed";
 });
+
+const flame = computed(() =>
+  nav.value
+    ? buildFlame({
+        nav: nav.value,
+        split: split.value,
+        cached: age.value?.cached ?? false,
+        resources: props.snapshot.resources,
+        markers: markers.value.map((m) => m.at),
+      })
+    : undefined,
+);
 
 function formatAge(ms: number): string {
   const seconds = Math.round(ms / 1000);
@@ -106,23 +99,6 @@ const disagreements = computed(() => {
   return notes;
 });
 
-const BAR: Record<PhaseKey, string> = {
-  before: "bg-foreground/20",
-  cache: "bg-foreground/20",
-  dns: "bg-foreground/45",
-  tcp: "bg-foreground/45",
-  tls: "bg-foreground/45",
-  wait: "bg-accent",
-  download: "bg-accent/55",
-  parse: "bg-foreground/70",
-  dom: "bg-foreground/70",
-  load: "bg-foreground/70",
-};
-
-function pct(ms: number): string {
-  return `${((ms / scale.value) * 100).toFixed(2)}%`;
-}
-
 function formatMs(value: number | undefined): string {
   if (value === undefined) return "–";
   return value < 10
@@ -158,7 +134,7 @@ const DELIVERY_LABEL = {
 <template>
   <section
     aria-label="How this page reached you"
-    class="flex max-h-[min(44rem,85svh)] w-full flex-col overflow-hidden rounded-t-lg border border-border bg-background text-xs text-foreground shadow-2xl sm:w-[30rem] sm:rounded-lg"
+    class="flex max-h-[min(44rem,85svh)] w-full flex-col overflow-hidden rounded-t-lg border border-border bg-background text-xs text-foreground shadow-2xl sm:w-[min(48rem,calc(100vw-2rem))] sm:rounded-lg"
   >
     <header
       class="flex items-start justify-between gap-3 border-b border-border px-4 py-3"
@@ -220,129 +196,25 @@ const DELIVERY_LABEL = {
       </dl>
 
       <div>
-        <h3 class="mb-2 font-semibold">Navigation</h3>
-        <p v-if="!nav" class="opacity-70">
+        <h3 class="mb-2 font-semibold">Where the time went</h3>
+        <p v-if="!flame" class="opacity-70">
           This browser doesn't expose navigation timing.
         </p>
-        <ol v-else class="space-y-1">
-          <li
-            v-for="phase in phases"
-            :key="phase.key"
-            class="grid grid-cols-[7.5rem_1fr_3.75rem] items-center gap-2"
-          >
-            <span
-              class="truncate"
-              :class="phase.key === 'wait' && 'font-semibold'"
-            >
-              {{ phase.label }}
-            </span>
-            <span class="relative h-3 rounded-sm bg-muted/50">
-              <span
-                class="absolute inset-y-0 min-w-[2px] rounded-sm"
-                :class="BAR[phase.key]"
-                :style="{
-                  left: pct(phase.start),
-                  width: pct(phase.end - phase.start),
-                }"
-              />
-              <span
-                v-for="marker in markers"
-                :key="marker.key"
-                class="absolute -inset-y-0.5 w-px bg-bridge"
-                :style="{ left: pct(marker.at) }"
-              />
-            </span>
-            <span class="text-right tabular-nums">{{
-              formatMs(phase.end - phase.start)
-            }}</span>
-          </li>
-        </ol>
-        <p
-          v-if="markers.length > 0"
-          class="mt-2 flex flex-wrap gap-x-4 opacity-80"
-        >
-          <span
-            v-for="marker in markers"
-            :key="marker.key"
-            class="inline-flex items-center gap-1.5"
-          >
-            <span aria-hidden="true" class="inline-block h-3 w-px bg-bridge" />
-            {{ marker.label }} {{ formatMs(marker.at) }}
-          </span>
-        </p>
-      </div>
-
-      <div>
-        <h3 class="mb-1 font-semibold">Inside the first byte</h3>
-        <dl
-          v-if="split.edge !== undefined"
-          class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums"
-        >
-          <dt class="opacity-60">On Cloudflare</dt>
-          <dd>{{ formatMs(split.edge) }}</dd>
-          <template v-if="split.worker !== undefined">
-            <dt class="opacity-60">Worker</dt>
-            <dd>{{ formatMs(split.worker) }}</dd>
-          </template>
-          <template v-if="split.origin !== undefined">
-            <dt class="opacity-60">Origin</dt>
-            <dd>{{ formatMs(split.origin) }}</dd>
-          </template>
-          <dt class="opacity-60">Network &amp; queueing</dt>
-          <dd>{{ formatMs(network) }}</dd>
-        </dl>
-        <dl
-          v-else-if="split.app !== undefined"
-          class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums"
-        >
-          <template v-if="age">
-            <dt class="opacity-60">Rendered</dt>
-            <dd>
-              {{
-                age.cached
-                  ? `${formatAge(age.ageMs)} before you asked`
-                  : "for this request"
-              }}
-            </dd>
-          </template>
-          <dt class="opacity-60">Worker</dt>
-          <dd>{{ formatMs(split.app) }}</dd>
-          <template v-if="split.d1 !== undefined">
-            <dt class="opacity-60">D1 wait</dt>
-            <dd>
-              {{ formatMs(split.d1)
-              }}{{ split.d1Queries ? `, ${split.d1Queries}` : "" }}
-            </dd>
-            <dt class="opacity-60">D1 SQL</dt>
-            <dd>{{ formatMs(split.sql) }}</dd>
-          </template>
-          <dt class="opacity-60">Everything else</dt>
-          <dd>{{ formatMs(network) }}</dd>
-        </dl>
-        <p
-          v-if="split.app !== undefined && age?.cached"
-          class="mt-1 opacity-60"
-        >
-          The edge served a cached copy, so the Worker and D1 times are from the
-          request that rendered it. Your
-          {{ formatMs(wait ? wait.end - wait.start : undefined) }} wait was the
-          edge answering from cache.
+        <FlameGraph v-else :flame="flame" :markers="markers" />
+        <p v-if="age?.cached" class="mt-1 opacity-60">
+          The edge served a copy rendered {{ formatAge(age.ageMs) }} earlier, so
+          the Worker isn't part of this load.
         </p>
         <p v-else-if="split.app !== undefined" class="mt-1 opacity-60">
-          Workers only advance their clock across I/O, so Worker time is waiting
-          on D1 and other bindings. Everything else is the network round trip, a
-          cold start, and rendering on the CPU, which the Worker can't time.
+          Worker spans count time waiting on D1 and other bindings. Workers
+          don't advance their clock during CPU work, so rendering shows as gaps.
         </p>
         <p
           v-if="split.edge === undefined && split.app === undefined"
-          class="opacity-70"
+          class="mt-1 opacity-60"
         >
-          This page is prerendered and served from static assets before the
-          Worker runs, so nothing of ours can time it. Only Cloudflare's own
-          <code>Server-Timing</code>, which isn't enabled on the zone, could
-          split the
-          {{ formatMs(wait ? wait.end - wait.start : undefined) }} wait into
-          edge and network.
+          The response carried no <code>Server-Timing</code>, so the first byte
+          has no server detail.
         </p>
       </div>
 

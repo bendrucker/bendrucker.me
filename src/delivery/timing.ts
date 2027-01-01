@@ -161,6 +161,31 @@ export interface EdgeSplit {
   d1Queries?: string;
   sql?: number;
   renderedAt?: number;
+  /** The Worker's own spans, from the start of its request. */
+  spans?: ServerSpan[];
+}
+
+export interface ServerSpan {
+  name: string;
+  start: number;
+  dur: number;
+  detail?: string;
+}
+
+/** A `span` metric's description is `start|name|detail`. */
+export function parseSpan(
+  duration: number,
+  description: string,
+): ServerSpan | undefined {
+  const [start = "", name = "", detail = ""] = description.split("|");
+  const offset = Number(start);
+  if (start === "" || !Number.isFinite(offset) || name === "") return undefined;
+  return {
+    name,
+    start: offset,
+    dur: duration,
+    ...(detail !== "" && { detail }),
+  };
 }
 
 export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
@@ -171,12 +196,15 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
         if (description !== "") split.cache = description;
         break;
       case "edge":
+      case "cf-edge":
         split.edge = duration;
         break;
       case "origin":
+      case "cf-origin":
         split.origin = duration;
         break;
       case "cfWorker":
+      case "cf-worker":
         split.worker = duration;
         break;
       case "app":
@@ -189,6 +217,11 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
       case "d1-sql":
         split.sql = duration;
         break;
+      case "span": {
+        const parsed = parseSpan(duration, description);
+        if (parsed) (split.spans ??= []).push(parsed);
+        break;
+      }
       case "rendered": {
         const at = Date.parse(description);
         if (!Number.isNaN(at)) split.renderedAt = at;
@@ -203,19 +236,21 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
 
 /**
  * The browser's wait for the first byte less the server's reported time, which
- * leaves the round trip plus any queueing. Subtracts Cloudflare's `edge`, which
- * includes the Worker, and otherwise `app`, which misses the time before the
- * Worker started. A cached response's `app` describes an older request, so it
- * is ignored. Undefined when neither applies.
+ * leaves the round trip plus any queueing. The server's time is the larger of
+ * Cloudflare's edge plus origin and the Worker's own `app`, which misses the
+ * time before the Worker started. A cached response's `app` describes an older
+ * request, so it is ignored. Undefined when neither applies.
  */
 export function networkShare(
   waitMs: number,
   split: EdgeSplit,
   cached: boolean,
 ): number | undefined {
-  const server = split.edge ?? (cached ? undefined : split.app);
-  if (server === undefined) return undefined;
-  return Math.max(0, waitMs - server);
+  const edge =
+    split.edge === undefined ? undefined : split.edge + (split.origin ?? 0);
+  const app = cached ? undefined : split.app;
+  if (edge === undefined && app === undefined) return undefined;
+  return Math.max(0, waitMs - Math.max(edge ?? 0, app ?? 0));
 }
 
 /**

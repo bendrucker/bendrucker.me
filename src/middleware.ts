@@ -20,6 +20,7 @@ import {
   addServerTiming,
   recordQuery,
   serverTiming,
+  span,
   trackTimings,
 } from "./middleware/timing";
 import { MARKDOWN_CONTENT_TYPE, representationFor } from "./representations";
@@ -32,7 +33,9 @@ const cache: MiddlewareHandler = async (context, next) => {
     isActivityPath(context.url.pathname);
 
   if (conditional) {
-    const validators = await activityValidators(context);
+    const validators = await span("Cache validators", async () =>
+      activityValidators(context),
+    );
     context.cache.set({ ...activityCachePolicy(new Date()), ...validators });
 
     if (unchanged(context.request.headers, validators)) {
@@ -46,7 +49,9 @@ const cache: MiddlewareHandler = async (context, next) => {
     }
   }
 
-  const { value: response, degraded } = await trackDegraded(async () => next());
+  const { value: response, degraded } = await trackDegraded(async () =>
+    span("Render", async () => next()),
+  );
   if (method !== "GET" && method !== "HEAD") return response;
   if (context.isPrerendered) return response;
 
