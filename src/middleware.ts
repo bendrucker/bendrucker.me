@@ -15,6 +15,11 @@ import {
 } from "./middleware/cache";
 import { trackDegraded } from "./middleware/degraded";
 import { prefersMarkdown } from "./middleware/negotiate";
+import {
+  addServerTiming,
+  serverTiming,
+  trackTimings,
+} from "./middleware/timing";
 import { MARKDOWN_CONTENT_TYPE, representationFor } from "./representations";
 
 const cache: MiddlewareHandler = async (context, next) => {
@@ -119,7 +124,18 @@ const markdown: MiddlewareHandler = async (context, next) => {
   return response;
 };
 
-export const onRequest = sequence(cache, markdown);
+const timing: MiddlewareHandler = async (context, next) => {
+  if (context.isPrerendered) return next();
+  const {
+    value: response,
+    timings,
+    totalMs,
+  } = await trackTimings(async () => next());
+  addServerTiming(response.headers, serverTiming(timings, totalMs, new Date()));
+  return response;
+};
+
+export const onRequest = sequence(timing, cache, markdown);
 
 function addVary(headers: Headers, value: string): void {
   const existing = headers.get("Vary");

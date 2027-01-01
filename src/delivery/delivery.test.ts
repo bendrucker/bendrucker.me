@@ -7,6 +7,7 @@ import {
   navigationDelivery,
   navigationPhases,
   networkShare,
+  renderAge,
 } from "./timing";
 import { normalizeProtocol, parseTrace } from "./trace";
 
@@ -130,11 +131,11 @@ describe("edgeSplit", () => {
       { name: "other", duration: 1, description: "" },
     ]);
     expect(split).toEqual({ cache: "HIT", edge: 20, origin: 100, worker: 7 });
-    expect(networkShare(56.7, split)).toBeCloseTo(36.7);
+    expect(networkShare(56.7, split, false)).toBeCloseTo(36.7);
   });
 
   it("can't split a wait without an edge metric", () => {
-    expect(networkShare(56.7, edgeSplit([]))).toBeUndefined();
+    expect(networkShare(56.7, edgeSplit([]), false)).toBeUndefined();
   });
 });
 
@@ -181,5 +182,43 @@ describe("edgeReport", () => {
   it("survives a missing or malformed cf", () => {
     expect(edgeReport(undefined, new Headers())).toEqual({});
     expect(edgeReport({ asn: "7922" }, new Headers())).toEqual({});
+  });
+});
+
+describe("the Worker's own metrics", () => {
+  const entries = [
+    { name: "app", duration: 240, description: "" },
+    { name: "d1", duration: 181, description: "2 queries" },
+    { name: "d1-sql", duration: 12, description: "" },
+    { name: "rendered", duration: 0, description: "2027-01-01T04:30:00.000Z" },
+  ];
+  const renderedAt = Date.parse("2027-01-01T04:30:00.000Z");
+
+  it("reads app, D1 and the render stamp", () => {
+    expect(edgeSplit(entries)).toEqual({
+      app: 240,
+      d1: 181,
+      d1Queries: "2 queries",
+      sql: 12,
+      renderedAt,
+    });
+  });
+
+  it("subtracts the Worker from a fresh render's wait", () => {
+    expect(networkShare(300, edgeSplit(entries), false)).toBe(60);
+  });
+
+  it("won't subtract a cached copy's stale Worker time", () => {
+    expect(networkShare(30, edgeSplit(entries), true)).toBeUndefined();
+  });
+
+  it("calls a render older than the skew allowance cached", () => {
+    const split = edgeSplit(entries);
+    expect(renderAge(split, renderedAt + 1200)).toEqual({
+      ageMs: 1200,
+      cached: false,
+    });
+    expect(renderAge(split, renderedAt + 600_000)?.cached).toBe(true);
+    expect(renderAge({}, renderedAt)).toBeUndefined();
   });
 });

@@ -142,10 +142,14 @@ export function connectionReused(nav: NavigationTiming): boolean {
 }
 
 /**
- * Cloudflare's own metrics, when RUM or a rule turns them on. `edge` counts
+ * Cloudflare's own metrics, when RUM or a rule turns them on: `edge` counts
  * the whole time on Cloudflare, `origin` the fetch behind it, and `cfWorker`
  * the Worker less its origin fetch. `cdn-cache` carries the cache status in
- * its description. `app` is the debug endpoint's own handler time.
+ * its description.
+ *
+ * The rest are the site's own, from `src/middleware/timing.ts`: `app` is the
+ * Worker's time to headers, `d1` its wait on D1 with the query count in the
+ * description, `d1-sql` D1's own execution time, and `rendered` when it ran.
  */
 export interface EdgeSplit {
   cache?: string;
@@ -153,6 +157,10 @@ export interface EdgeSplit {
   origin?: number;
   worker?: number;
   app?: number;
+  d1?: number;
+  d1Queries?: string;
+  sql?: number;
+  renderedAt?: number;
 }
 
 export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
@@ -174,6 +182,18 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
       case "app":
         split.app = duration;
         break;
+      case "d1":
+        split.d1 = duration;
+        if (description !== "") split.d1Queries = description;
+        break;
+      case "d1-sql":
+        split.sql = duration;
+        break;
+      case "rendered": {
+        const at = Date.parse(description);
+        if (!Number.isNaN(at)) split.renderedAt = at;
+        break;
+      }
       default:
         break;
     }
@@ -182,14 +202,33 @@ export function edgeSplit(entries: readonly ServerTiming[]): EdgeSplit {
 }
 
 /**
- * The browser's wait for the first byte, less the time Cloudflare says it
- * spent, is the round trip plus whatever queued before the edge. Undefined
- * when there is no `edge` metric to subtract.
+ * The browser's wait for the first byte, less the time the server says it
+ * spent, is the round trip plus whatever queued on the way. Cloudflare's
+ * `edge` is the better subtrahend since it includes the Worker; the Worker's
+ * own `app` misses the time before it started. Undefined with neither, or
+ * when the response is a cached copy whose metrics describe an older request.
  */
 export function networkShare(
   waitMs: number,
   split: EdgeSplit,
+  cached: boolean,
 ): number | undefined {
-  if (split.edge === undefined) return undefined;
-  return Math.max(0, waitMs - split.edge);
+  const server = split.edge ?? (cached ? undefined : split.app);
+  if (server === undefined) return undefined;
+  return Math.max(0, waitMs - server);
+}
+
+/**
+ * How long before the request the Worker rendered the response, when it says.
+ * Seconds of skew between the reader's clock and Cloudflare's are normal, so
+ * anything under `freshMs` counts as rendered for this request.
+ */
+export function renderAge(
+  split: EdgeSplit,
+  requestedAt: number,
+  freshMs = 5000,
+): { ageMs: number; cached: boolean } | undefined {
+  if (split.renderedAt === undefined) return undefined;
+  const ageMs = Math.max(0, requestedAt - split.renderedAt);
+  return { ageMs, cached: ageMs > freshMs };
 }

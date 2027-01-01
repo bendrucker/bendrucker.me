@@ -19,6 +19,8 @@ export interface EdgeProbe {
 export interface DeliverySnapshot {
   url: string;
   nav?: NavigationTiming;
+  /** `performance.timeOrigin`, to place the navigation on the wall clock. */
+  timeOrigin?: number;
   fcp?: number;
   lcp?: number;
   serverTiming: ServerTiming[];
@@ -31,17 +33,23 @@ export const EDGE_URL = "/debug/edge.json";
 
 export function readNavigation(): Pick<
   DeliverySnapshot,
-  "url" | "nav" | "fcp" | "serverTiming"
+  "url" | "nav" | "timeOrigin" | "fcp" | "serverTiming"
 > {
   const [entry] = performance.getEntriesByType("navigation");
   const paint = performance.getEntriesByName("first-contentful-paint").at(0);
   const fcp = paint?.startTime;
   if (!(entry instanceof PerformanceNavigationTiming)) {
-    return { url: location.href, fcp, serverTiming: [] };
+    return {
+      url: location.href,
+      timeOrigin: performance.timeOrigin,
+      fcp,
+      serverTiming: [],
+    };
   }
   return {
     url: entry.name,
     nav: copyNavigation(entry),
+    timeOrigin: performance.timeOrigin,
     fcp,
     serverTiming: copyServerTiming(entry.serverTiming),
   };

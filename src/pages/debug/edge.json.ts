@@ -10,22 +10,15 @@ export const prerender = false;
  * rather than the page rendering it.
  */
 export const GET: APIRoute = ({ request, cache }) => {
-  const started = performance.now();
   cache.set(false);
   const body = JSON.stringify(
     edgeReport(Reflect.get(request, "cf"), request.headers),
   );
 
-  // Workers freeze the clock between I/O, so this reads zero in production
-  // unless the handler awaited something. It's here so the panel can tell an
-  // `app` metric Cloudflare passed through from one it dropped.
-  const handler = performance.now() - started;
-
   return new Response(body, {
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
-      "Server-Timing": `app;dur=${handler.toFixed(1)}`,
       "X-Robots-Tag": "noindex",
     },
   });

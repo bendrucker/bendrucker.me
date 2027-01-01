@@ -9,6 +9,7 @@ import {
   navigationMarkers,
   navigationPhases,
   networkShare,
+  renderAge,
 } from "@/delivery/timing";
 import { normalizeProtocol } from "@/delivery/trace";
 
@@ -32,11 +33,33 @@ const scale = computed(() =>
 
 const split = computed(() => edgeSplit(props.snapshot.serverTiming));
 const wait = computed(() => phases.value.find((p) => p.key === "wait"));
+const age = computed(() => {
+  const { timeOrigin } = props.snapshot;
+  if (timeOrigin === undefined || nav.value === undefined) return undefined;
+  return renderAge(split.value, timeOrigin + nav.value.requestStart);
+});
 const network = computed(() =>
   wait.value
-    ? networkShare(wait.value.end - wait.value.start, split.value)
+    ? networkShare(
+        wait.value.end - wait.value.start,
+        split.value,
+        age.value?.cached ?? false,
+      )
     : undefined,
 );
+const cacheLabel = computed(() => {
+  if (split.value.cache !== undefined) return split.value.cache;
+  if (age.value) return age.value.cached ? "cached copy" : "fresh render";
+  return "not exposed";
+});
+
+function formatAge(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 90) return `${seconds}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 90) return `${minutes}m`;
+  return `${Math.round(minutes / 60)}h`;
+}
 
 const trace = computed(() =>
   props.snapshot.trace.state === "ok" ? props.snapshot.trace.value : undefined,
@@ -168,7 +191,7 @@ const DELIVERY_LABEL = {
         </div>
         <div>
           <dt class="opacity-60">Cache</dt>
-          <dd class="font-semibold">{{ split.cache ?? "not exposed" }}</dd>
+          <dd class="font-semibold">{{ cacheLabel }}</dd>
         </div>
         <div>
           <dt class="opacity-60">TLS</dt>
@@ -268,10 +291,57 @@ const DELIVERY_LABEL = {
           <dt class="opacity-60">Network &amp; queueing</dt>
           <dd>{{ formatMs(network) }}</dd>
         </dl>
-        <p v-else class="opacity-70">
-          The page's response carried no Cloudflare <code>Server-Timing</code>,
-          so the {{ formatMs(wait ? wait.end - wait.start : undefined) }} wait
-          can't be split into edge, Worker and network here.
+        <dl
+          v-else-if="split.app !== undefined"
+          class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 tabular-nums"
+        >
+          <template v-if="age">
+            <dt class="opacity-60">Rendered</dt>
+            <dd>
+              {{
+                age.cached
+                  ? `${formatAge(age.ageMs)} before you asked`
+                  : "for this request"
+              }}
+            </dd>
+          </template>
+          <dt class="opacity-60">Worker</dt>
+          <dd>{{ formatMs(split.app) }}</dd>
+          <template v-if="split.d1 !== undefined">
+            <dt class="opacity-60">D1 wait</dt>
+            <dd>
+              {{ formatMs(split.d1)
+              }}{{ split.d1Queries ? `, ${split.d1Queries}` : "" }}
+            </dd>
+            <dt class="opacity-60">D1 SQL</dt>
+            <dd>{{ formatMs(split.sql) }}</dd>
+          </template>
+          <dt class="opacity-60">Network &amp; queueing</dt>
+          <dd>{{ formatMs(network) }}</dd>
+        </dl>
+        <p
+          v-if="split.app !== undefined && age?.cached"
+          class="mt-1 opacity-60"
+        >
+          The edge served a cached copy, so the Worker and D1 times are from the
+          request that rendered it. Your
+          {{ formatMs(wait ? wait.end - wait.start : undefined) }} wait was the
+          edge answering from cache.
+        </p>
+        <p v-else-if="split.app !== undefined" class="mt-1 opacity-60">
+          Workers only advance their clock across I/O, so Worker time is waiting
+          on D1 and other bindings; pure rendering reads as zero.
+        </p>
+        <p
+          v-if="split.edge === undefined && split.app === undefined"
+          class="opacity-70"
+        >
+          This page is prerendered and served from static assets before the
+          Worker runs, so nothing of ours can time it. Only Cloudflare's own
+          <code>Server-Timing</code>, which isn't enabled on the zone, could
+          split the
+          {{ formatMs(wait ? wait.end - wait.start : undefined) }} wait into
+          edge and network.
         </p>
       </div>
 
