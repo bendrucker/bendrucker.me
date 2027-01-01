@@ -103,7 +103,9 @@ function lanes(resources: readonly Resource[]): Resource[][] {
 function nest<T extends { start: number; end: number }>(
   spans: readonly T[],
 ): (T & { level: number })[] {
-  const sorted = spans.toSorted((a, b) => a.start - b.start || b.end - a.end);
+  const sorted = spans.toSorted((a, b) =>
+    a.start === b.start ? b.end - a.end : a.start - b.start,
+  );
   const open: T[] = [];
   return sorted.map((span) => {
     while (open.length > 0 && (open.at(-1)?.end ?? 0) <= span.start) open.pop();
