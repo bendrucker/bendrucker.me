@@ -125,6 +125,29 @@ Three gotchas:
   same `EMFILE`, chokidar swallows the error, and the server keeps serving the
   page it started with.
 
+### Tabbed Code Blocks
+
+Adjacent fences that each carry a `tab` label render as one block with a tab
+per fence. Anything between two fences, including an HTML comment, starts a new
+block.
+
+````md
+```sh tab="npm"
+npm install
+```
+
+```sh tab="Bun"
+bun install
+```
+````
+
+A label can carry a short one, as in `tab="JavaScript" short="js"`. On a narrow
+screen only the open tab shows its full label.
+
+`src/markdown/codeTabs.ts` writes the tabs at build time and
+`src/scripts/code-tabs.ts` switches them. Without JavaScript, every example
+shows in full under its label.
+
 ### Background Dev Server
 
 Two servers, and they render different sites. Use `astro dev` when the change

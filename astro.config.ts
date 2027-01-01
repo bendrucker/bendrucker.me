@@ -12,6 +12,7 @@ import {
   transformerNotationHighlight,
   transformerNotationWordHighlight,
 } from "@shikijs/transformers";
+import { remarkCodeTabs } from "./src/markdown/codeTabs";
 import { transformerFileName } from "./src/shiki/fileName";
 import { SITE } from "./src/config";
 import { feedback } from "./src/feedback/integration";
@@ -92,6 +93,7 @@ export default defineConfig({
       remarkPlugins: [
         remarkToc,
         [remarkCollapse, { test: "Table of contents" }],
+        remarkCodeTabs,
       ],
     }),
     shikiConfig: {
