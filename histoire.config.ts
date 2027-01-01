@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "histoire";
 import path from "node:path";
+import { markdownHtml } from "./src/stories/markdownHtml";
 
 const root = import.meta.dirname;
 
@@ -41,6 +42,7 @@ export default defineConfig({
       { id: "records", title: "Records" },
       { id: "primitives", title: "Primitives" },
       { id: "code", title: "Code activity" },
+      { id: "posts", title: "Posts" },
     ],
   },
   // The phone sizes the components are designed against. The dropdown these
@@ -57,7 +59,7 @@ export default defineConfig({
     defaultColorScheme: "auto",
   },
   vite: {
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), markdownHtml()],
     resolve: {
       alias: {
         "@": path.resolve(root, "src"),

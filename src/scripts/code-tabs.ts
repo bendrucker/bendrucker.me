@@ -29,17 +29,17 @@ function select(selected: HTMLElement): void {
 }
 
 /**
- * Switches the tabs that `remarkCodeTabs` renders. The listeners sit on the
- * document, so they outlive the page swaps `ClientRouter` makes and there is
- * nothing to set up per page.
+ * Switches the tabs that `remarkCodeTabs` renders anywhere under `root`. On the
+ * document, the listeners outlive the page swaps `ClientRouter` makes, so there
+ * is nothing to set up per page.
  */
-export function listenForCodeTabs(): void {
-  document.addEventListener("click", (event) => {
+export function listenForCodeTabs(root: GlobalEventHandlers): void {
+  root.addEventListener("click", (event) => {
     const tab = tabFrom(event);
     if (tab) select(tab);
   });
 
-  document.addEventListener("keydown", (event) => {
+  root.addEventListener("keydown", (event) => {
     const tab = tabFrom(event);
     const move = MOVES[event.key];
     if (!tab || !move) return;

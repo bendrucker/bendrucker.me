@@ -61,6 +61,22 @@ function tabText({ label, short }: Tab): PhrasingContent[] {
 
 function tabs(items: Tab[], id: string): Blockquote {
   return div({ className: "code-tabs" }, [
+    ...items.map(({ label, code }, index) =>
+      div(
+        {
+          role: "tabpanel",
+          id: `${id}-panel-${index}`,
+          ariaLabelledBy: `${id}-tab-${index}`,
+          ...(index === 0 && { dataSelected: "" }),
+        },
+        [
+          inline("p", { className: "code-tabs-label" }, [
+            { type: "text", value: label },
+          ]),
+          code,
+        ],
+      ),
+    ),
     div(
       { role: "tablist", ariaLabel: "Code examples" },
       items.map((item, index) =>
@@ -76,22 +92,6 @@ function tabs(items: Tab[], id: string): Blockquote {
           },
           tabText(item),
         ),
-      ),
-    ),
-    ...items.map(({ label, code }, index) =>
-      div(
-        {
-          role: "tabpanel",
-          id: `${id}-panel-${index}`,
-          ariaLabelledBy: `${id}-tab-${index}`,
-          ...(index === 0 && { dataSelected: "" }),
-        },
-        [
-          inline("p", { className: "code-tabs-label" }, [
-            { type: "text", value: label },
-          ]),
-          code,
-        ],
       ),
     ),
   ]);

@@ -4,16 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import vue from "@astrojs/vue";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
-import { unified } from "@astrojs/markdown-remark";
-import remarkToc from "remark-toc";
-import remarkCollapse from "remark-collapse";
-import {
-  transformerNotationDiff,
-  transformerNotationHighlight,
-  transformerNotationWordHighlight,
-} from "@shikijs/transformers";
-import { remarkCodeTabs } from "./src/markdown/codeTabs";
-import { transformerFileName } from "./src/shiki/fileName";
+import { markdown } from "./src/markdown/config";
 import { SITE } from "./src/config";
 import { feedback } from "./src/feedback/integration";
 import { copyFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -88,27 +79,7 @@ export default defineConfig({
     }),
     feedbackIntegration,
   ],
-  markdown: {
-    processor: unified({
-      remarkPlugins: [
-        remarkToc,
-        [remarkCollapse, { test: "Table of contents" }],
-        remarkCodeTabs,
-      ],
-    }),
-    shikiConfig: {
-      // For more themes, visit https://shiki.style/themes
-      themes: { light: "min-light", dark: "night-owl" },
-      defaultColor: false,
-      wrap: false,
-      transformers: [
-        transformerFileName({ style: "v2", hideDot: false }),
-        transformerNotationHighlight(),
-        transformerNotationWordHighlight(),
-        transformerNotationDiff({ matchAlgorithm: "v3" }),
-      ],
-    },
-  },
+  markdown,
   vite: {
     plugins: [
       tailwindcss(),

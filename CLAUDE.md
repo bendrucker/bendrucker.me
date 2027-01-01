@@ -141,12 +141,16 @@ bun install
 ```
 ````
 
-A label can carry a short one, as in `tab="JavaScript" short="js"`. On a narrow
-screen only the open tab shows its full label.
+A label can carry a short one, as in `tab="JavaScript" short="js"`. In a
+narrow block only the open tab shows its full label.
 
 `src/markdown/codeTabs.ts` writes the tabs at build time and
 `src/scripts/code-tabs.ts` switches them. Without JavaScript, every example
 shows in full under its label.
+
+The "Code tabs" story renders the Markdown in `src/markdown/examples/` through
+`src/markdown/config.ts`, the config `astro.config.ts` uses, and runs the same
+scripts a post page does.
 
 ### Background Dev Server
 
