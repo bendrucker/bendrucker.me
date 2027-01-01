@@ -139,11 +139,26 @@
 
     [role="tablist"] {
       /* The end margin is the copy button's, which the script puts in this row. */
-      @apply me-20 mb-2 hidden flex-wrap gap-1;
+      @apply me-20 mb-2 hidden flex-wrap gap-1 max-sm:gap-0;
     }
 
     [role="tab"] {
-      @apply rounded px-2 py-1 font-mono text-xs leading-4 text-foreground/70 hover:text-foreground aria-selected:bg-muted aria-selected:font-bold aria-selected:text-foreground;
+      @apply rounded px-2 py-1 font-mono text-xs leading-4 text-foreground/70 hover:text-foreground aria-selected:bg-muted aria-selected:font-bold aria-selected:text-foreground max-sm:px-1.5;
+    }
+
+    /* On a narrow screen, only the open tab has room for its full label. */
+    [aria-selected="true"] .code-tabs-short {
+      @apply hidden;
+    }
+
+    [aria-selected="false"] {
+      .code-tabs-full {
+        @apply max-sm:hidden;
+      }
+
+      .code-tabs-short {
+        @apply sm:hidden;
+      }
     }
 
     .code-tabs-label {

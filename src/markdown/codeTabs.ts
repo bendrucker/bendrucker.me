@@ -1,8 +1,10 @@
 import type {
   Blockquote,
   Code,
+  Emphasis,
   Nodes,
   Paragraph,
+  PhrasingContent,
   Root,
   RootContent,
 } from "mdast";
@@ -10,13 +12,25 @@ import type {
 type Flow = Blockquote["children"][number];
 type Properties = Record<string, string | number>;
 
-const TAB = /(?:^|\s)tab=(?:"([^"]+)"|(\S+))/;
+const ATTRIBUTES = /(?:^|\s)(tab|short)=(?:"([^"]+)"|(\S+))/g;
 
-/** The label a fence sets with `tab="Label"`, if it sets one. */
-function tabLabel(node: RootContent): string | undefined {
+interface Tab {
+  label: string;
+  /** Stands in for the label on a narrow screen while the tab is closed. */
+  short: string | undefined;
+  code: Code;
+}
+
+/** The tab a fence asks for with `tab="Label"`, if it asks for one. */
+function tabFor(node: RootContent): Tab | undefined {
   if (node.type !== "code") return undefined;
-  const match = TAB.exec(node.meta ?? "");
-  return match?.[1] ?? match?.[2];
+  const attributes = new Map<string | undefined, string | undefined>();
+  for (const match of (node.meta ?? "").matchAll(ATTRIBUTES)) {
+    attributes.set(match[1], match[2] ?? match[3]);
+  }
+  const label = attributes.get("tab");
+  if (label === undefined) return undefined;
+  return { label, short: attributes.get("short"), code: node };
 }
 
 // A blockquote and a paragraph stand in for elements Markdown has no node for.
@@ -26,26 +40,31 @@ function div(hProperties: Properties, children: Flow[]): Blockquote {
   return { type: "blockquote", data, children };
 }
 
-function text(
+function inline(
   hName: string,
   hProperties: Properties,
-  value: string,
+  children: PhrasingContent[],
 ): Paragraph {
   const data = { hName, hProperties };
-  return { type: "paragraph", data, children: [{ type: "text", value }] };
+  return { type: "paragraph", data, children };
 }
 
-interface Tab {
-  label: string;
-  code: Code;
+function span(className: string, value: string): Emphasis {
+  const data = { hName: "span", hProperties: { className } };
+  return { type: "emphasis", data, children: [{ type: "text", value }] };
+}
+
+function tabText({ label, short }: Tab): PhrasingContent[] {
+  if (short === undefined) return [{ type: "text", value: label }];
+  return [span("code-tabs-full", label), span("code-tabs-short", short)];
 }
 
 function tabs(items: Tab[], id: string): Blockquote {
   return div({ className: "code-tabs" }, [
     div(
       { role: "tablist", ariaLabel: "Code examples" },
-      items.map(({ label }, index) =>
-        text(
+      items.map((item, index) =>
+        inline(
           "button",
           {
             type: "button",
@@ -55,7 +74,7 @@ function tabs(items: Tab[], id: string): Blockquote {
             ariaSelected: index === 0 ? "true" : "false",
             tabIndex: index === 0 ? 0 : -1,
           },
-          label,
+          tabText(item),
         ),
       ),
     ),
@@ -67,7 +86,12 @@ function tabs(items: Tab[], id: string): Blockquote {
           ariaLabelledBy: `${id}-tab-${index}`,
           ...(index === 0 && { dataSelected: "" }),
         },
-        [text("p", { className: "code-tabs-label" }, label), code],
+        [
+          inline("p", { className: "code-tabs-label" }, [
+            { type: "text", value: label },
+          ]),
+          code,
+        ],
       ),
     ),
   ]);
@@ -87,9 +111,9 @@ function group<Content extends RootContent>(
   };
 
   for (const child of children) {
-    const label = tabLabel(child);
-    if (child.type === "code" && label !== undefined) {
-      run.push({ label, code: child });
+    const tab = tabFor(child);
+    if (tab) {
+      run.push(tab);
     } else {
       endRun();
       grouped.push(child);

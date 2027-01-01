@@ -74,6 +74,19 @@ describe("remarkCodeTabs", () => {
     expect(html).toMatch(/<button[^>]*>a &#x3C;b> &#x26; c</);
   });
 
+  it("carries a short label beside the full one", async () => {
+    const html = await render(
+      fence('sh tab="JavaScript" short="js"', "true"),
+      fence('sh tab="Go"', "true"),
+    );
+
+    expect(html).toContain(
+      '<span class="code-tabs-full">JavaScript</span><span class="code-tabs-short">js</span></button>',
+    );
+    expect(html).toContain('<p class="code-tabs-label">JavaScript</p>');
+    expect(html).toMatch(/<button[^>]*>Go<\/button>/);
+  });
+
   it("works inside a list item", async () => {
     const indent = (block: string) => block.replaceAll(/^/gm, "  ");
     const html = await render("- Install it:", indent(go), indent(js));
