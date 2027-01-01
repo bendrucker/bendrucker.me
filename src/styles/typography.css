@@ -130,4 +130,50 @@
       @apply rounded-sm border border-border px-0.5 py-px;
     }
   }
+
+  /* ===== Tabbed code blocks (src/markdown/codeTabs.ts) =====
+     Without scripting, and in print, the tabs go and every panel shows under
+     its own label. */
+  .code-tabs {
+    @apply my-[1.7em];
+
+    [role="tablist"] {
+      /* The end margin is the copy button's, which the script puts in this row. */
+      @apply me-20 mb-2 hidden flex-wrap gap-1;
+    }
+
+    [role="tab"] {
+      @apply rounded px-2 py-1 font-mono text-xs leading-4 text-foreground/70 hover:text-foreground aria-selected:bg-muted aria-selected:font-bold aria-selected:text-foreground;
+    }
+
+    .code-tabs-label {
+      @apply mt-4 mb-2 font-mono text-xs font-bold;
+    }
+
+    .astro-code {
+      @apply my-0;
+    }
+
+    .copy-code {
+      --file-name-offset: -2.0625rem;
+    }
+
+    /* A file name puts 2rem between the tabs and the block, in place of 0.5rem. */
+    .mt-8 .copy-code {
+      --file-name-offset: -3.5625rem;
+    }
+  }
+
+  @media screen and (scripting: enabled) {
+    .code-tabs {
+      [role="tablist"] {
+        @apply flex;
+      }
+
+      .code-tabs-label,
+      [role="tabpanel"]:not([data-selected]) {
+        @apply hidden;
+      }
+    }
+  }
 }

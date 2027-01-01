@@ -154,6 +154,12 @@ const older = posts[index + 1];
   </main>
 </Layout>
 
+<script>
+  import { listenForCodeTabs } from "@/scripts/code-tabs";
+
+  listenForCodeTabs();
+</script>
+
 <script is:inline data-astro-rerun>
   /** Create a progress indicator
    *  at the top */
